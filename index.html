@@ -55,6 +55,14 @@
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        @media (min-width: 1024px) {
+            #sidebar {
+                width: 264px !important;
+                min-width: 264px !important;
+                max-width: 264px !important;
+                flex-shrink: 0 !important;
+            }
+        }
         @media print {
             .no-print { display: none !important; }
             body { background: #ffffff !important; }
@@ -68,7 +76,7 @@
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none max-w-md no-print"></div>
 
     <!-- Custom Modal -->
-    <div id="app-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div id="app-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
         <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl fade-in max-h-[88vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3 mb-4">
                 <h3 id="modal-title" class="text-lg font-extrabold text-slate-900">視窗標題</h3>
@@ -82,9 +90,9 @@
     </div>
 
     <!-- Mobile Top Header -->
-    <header class="lg:hidden bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-40 shadow-xs no-print">
+    <header class="lg:hidden bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-40 shadow-sm no-print">
         <div class="flex items-center space-x-2.5">
-            <div class="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-xs">
+            <div class="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-sm">
                 <i data-lucide="graduation-cap" class="w-5 h-5"></i>
             </div>
             <div>
@@ -98,7 +106,7 @@
     </header>
 
     <!-- Left Sidebar Navigation -->
-    <aside id="sidebar" class="hidden lg:flex lg:flex-col w-full lg:w-68 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 lg:min-h-screen lg:sticky lg:top-0 lg:h-screen shrink-0 z-30 no-print">
+    <aside id="sidebar" class="hidden lg:flex lg:flex-col w-full lg:w-64 lg:shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 lg:min-h-screen lg:sticky lg:top-0 lg:h-screen z-30 no-print">
         <!-- Brand -->
         <div class="p-5 border-b border-slate-100 hidden lg:block">
             <div class="flex items-center space-x-3">
@@ -195,19 +203,19 @@
                         <p id="hero-teacher-info" class="text-teal-100 text-sm sm:text-base mt-2">導師：陳老師｜本週班級目標：準時交齊作業、維持教室整潔與友善互助！</p>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 gap-2.5 shrink-0">
-                        <div class="bg-white/12 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
+                        <div class="bg-white/15 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
                             <div class="text-[11px] text-teal-100 font-semibold">全班人數</div>
                             <div id="kpi-total-students" class="text-2xl font-black mt-0.5">0</div>
                         </div>
-                        <div class="bg-white/12 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
+                        <div class="bg-white/15 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
                             <div class="text-[11px] text-teal-100 font-semibold">今日出席率</div>
                             <div id="kpi-attendance-rate" class="text-2xl font-black mt-0.5">100%</div>
                         </div>
-                        <div class="bg-white/12 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
+                        <div class="bg-white/15 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
                             <div class="text-[11px] text-teal-100 font-semibold">目前領先組別</div>
                             <div id="kpi-top-group" class="text-base font-black text-amber-300 mt-1">--</div>
                         </div>
-                        <div class="bg-white/12 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
+                        <div class="bg-white/15 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
                             <div class="text-[11px] text-teal-100 font-semibold">今日值日生</div>
                             <div id="kpi-duty-today" class="text-sm font-black text-emerald-200 mt-1.5 truncate max-w-[110px]">--</div>
                         </div>
@@ -220,7 +228,7 @@
                 <!-- Left 7 Cols: Announcements & Event Countdowns -->
                 <div class="lg:col-span-7 space-y-6">
                     <!-- Event Countdowns -->
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center space-x-2">
                                 <i data-lucide="hourglass" class="w-5 h-5 text-amber-600"></i>
@@ -236,13 +244,13 @@
                     </div>
 
                     <!-- Class Announcements -->
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center space-x-2">
                                 <i data-lucide="megaphone" class="w-5 h-5 text-teal-600"></i>
                                 <span>班級佈告欄</span>
                             </h3>
-                            <button onclick="openAddAnnouncementModal()" class="text-xs bg-teal-600 hover:bg-teal-700 text-white font-bold px-3.5 py-1.5 rounded-xl shadow-2xs transition">
+                            <button onclick="openAddAnnouncementModal()" class="text-xs bg-teal-600 hover:bg-teal-700 text-white font-bold px-3.5 py-1.5 rounded-xl shadow-sm transition">
                                 + 發布公告
                             </button>
                         </div>
@@ -254,7 +262,7 @@
 
                 <!-- Right 5 Cols: Daily Contact Book Generator (LINE Ready!) -->
                 <div class="lg:col-span-5">
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs sticky top-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm sticky top-6">
                         <div class="flex items-center justify-between mb-3">
                             <div>
                                 <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center space-x-2">
@@ -280,7 +288,7 @@
                             </div>
 
                             <div class="flex gap-2 pt-2">
-                                <button type="button" onclick="copyContactBookForLine()" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center space-x-1.5">
+                                <button type="button" onclick="copyContactBookForLine()" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center space-x-1.5">
                                     <i data-lucide="copy" class="w-4 h-4"></i>
                                     <span>一鍵複製 LINE 通知</span>
                                 </button>
@@ -299,7 +307,7 @@
              VIEW 2: 班級課表與公約
         ================================================================= -->
         <section id="view-schedule" class="view-panel hidden fade-in space-y-6">
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
@@ -334,7 +342,7 @@
             </div>
 
             <!-- Class Rules & Positive Discipline Agreement -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                 <div class="flex items-center justify-between mb-4">
                     <div>
                         <h3 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
@@ -359,7 +367,7 @@
         <section id="view-attendance" class="view-panel hidden fade-in space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Attendance Board -->
-                <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                         <div>
                             <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
@@ -388,7 +396,7 @@
 
                 <!-- Duty Roster & Cleaning Schedule -->
                 <div class="lg:col-span-4 space-y-6">
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="text-base font-extrabold text-slate-900 flex items-center space-x-2">
                                 <i data-lucide="broom" class="w-5 h-5 text-amber-600"></i>
@@ -412,7 +420,7 @@
         ================================================================= -->
         <section id="view-points" class="view-panel hidden fade-in space-y-6">
             <!-- Group Leaderboard -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
@@ -422,7 +430,7 @@
                         <p class="text-xs text-slate-500 mt-0.5">正向激勵機制：即時記錄全班小組合作與個人優良表現</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button onclick="exportClassExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition flex items-center space-x-1.5">
+                        <button onclick="exportClassExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center space-x-1.5">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                             <span>匯出表現 Excel</span>
                         </button>
@@ -436,7 +444,7 @@
             </div>
 
             <!-- Quick Award Bar + Student Cards -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-slate-900">學生個人加扣分面板</h3>
@@ -458,7 +466,7 @@
             </div>
 
             <!-- Recent Points Log -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                 <h3 class="text-base font-extrabold text-slate-900 mb-3 flex items-center space-x-2">
                     <i data-lucide="history" class="w-4 h-4 text-teal-600"></i>
                     <span>最近加扣分紀錄</span>
@@ -471,7 +479,7 @@
              VIEW 5: 智慧排座位表
         ================================================================= -->
         <section id="view-seating" class="view-panel hidden fade-in space-y-6">
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 no-print">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
@@ -490,7 +498,7 @@
                         <button onclick="togglePodiumPosition()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
                             切換導師視角／學生視角
                         </button>
-                        <button onclick="shuffleSeatingChart()" class="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-2xs transition flex items-center space-x-1.5">
+                        <button onclick="shuffleSeatingChart()" class="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center space-x-1.5">
                             <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
                             <span>一鍵隨機換座位</span>
                         </button>
@@ -511,7 +519,7 @@
         <section id="view-toolkit" class="view-panel hidden fade-in space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Random Picker -->
-                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs flex flex-col justify-between">
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-4">
                             <h2 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
@@ -551,7 +559,7 @@
                 </div>
 
                 <!-- Classroom Timer -->
-                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs flex flex-col justify-between">
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-4">
                             <h2 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
@@ -588,7 +596,7 @@
             </div>
 
             <!-- Classroom Noise / Mode Traffic Light -->
-            <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs">
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
                         <h3 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
@@ -630,7 +638,7 @@
         ================================================================= -->
         <section id="view-guidance" class="view-panel hidden fade-in space-y-6">
             <!-- Positive Parent-Teacher Templates -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                 <div class="mb-4">
                     <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
                         <i data-lucide="message-square-heart" class="w-5 h-5 text-teal-600"></i>
@@ -642,7 +650,7 @@
             </div>
 
             <!-- Teacher Observation & Counseling Notes -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
                         <h3 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
@@ -899,6 +907,7 @@
             const sb = document.getElementById('sidebar');
             if (window.innerWidth < 1024) {
                 sb.classList.add('hidden');
+                sb.classList.remove('flex', 'flex-col');
             }
 
             if (tabId === 'seating') renderSeatingChart();
@@ -913,9 +922,10 @@
 
         window.toggleMobileSidebar = function() {
             const sb = document.getElementById('sidebar');
-            sb.classList.toggle('hidden');
-            sb.classList.toggle('flex');
-            sb.classList.toggle('flex-col');
+            const isHidden = sb.classList.contains('hidden');
+            sb.classList.toggle('hidden', !isHidden);
+            sb.classList.toggle('flex', isHidden);
+            sb.classList.toggle('flex-col', isHidden);
         };
 
         function showToast(msg, type = 'success') {
@@ -1503,7 +1513,7 @@
             document.getElementById('point-reason-chips').innerHTML = POINT_PRESETS.map((p, i) => {
                 const active = selectedPointPreset.label === p.label;
                 return `
-                    <button type="button" onclick="selectPointPreset(${i})" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ${p.cls} ${active ? 'ring-2 ring-teal-600 scale-105 shadow-xs' : 'opacity-80 hover:opacity-100'}">
+                    <button type="button" onclick="selectPointPreset(${i})" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ${p.cls} ${active ? 'ring-2 ring-teal-600 scale-105 shadow-sm' : 'opacity-80 hover:opacity-100'}">
                         ${escapeHtml(p.label)}
                     </button>
                 `;
@@ -1513,7 +1523,7 @@
             const filterVal = gf.value;
             const filtered = appData.students.filter(s => filterVal === 'all' || String(s.group) === filterVal);
             document.getElementById('student-points-grid').innerHTML = filtered.map(s => `
-                <button type="button" onclick="applyPointToStudent('${s.id}')" class="p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/40 text-left transition shadow-2xs group">
+                <button type="button" onclick="applyPointToStudent('${s.id}')" class="p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/40 text-left transition shadow-sm group">
                     <div class="flex items-center justify-between mb-1">
                         <span class="text-[11px] font-bold text-slate-400">${escapeHtml(s.seat)}號・第${s.group}組</span>
                         <span class="px-2 py-0.5 rounded-lg text-xs font-black ${s.points >= 0 ? 'bg-teal-100 text-teal-800' : 'bg-rose-100 text-rose-700'}">${s.points} 分</span>
@@ -1610,7 +1620,7 @@
             document.getElementById('seat-cols-select').value = String(cols);
 
             const podiumHtml = `
-                <div class="w-full max-w-md mx-auto py-3 px-6 rounded-2xl bg-slate-800 text-white text-center font-extrabold text-sm tracking-widest shadow-xs">
+                <div class="w-full max-w-md mx-auto py-3 px-6 rounded-2xl bg-slate-800 text-white text-center font-extrabold text-sm tracking-widest shadow-sm">
                     黑板與教師講台（${appData.seating.podiumTop ? '學生視角：講台在上方' : '導師視角：講台在下方'}）
                 </div>
             `;
