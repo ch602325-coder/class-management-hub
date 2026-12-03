@@ -89,6 +89,149 @@
         </div>
     </div>
 
+    <!-- Teacher Personal Google Cloud Backend Modal -->
+    <div id="cloud-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-6 shadow-2xl fade-in max-h-[90vh] flex flex-col">
+            <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-200 shrink-0">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i data-lucide="cloud" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900">教師個人 Google 雲端後台</h3>
+                        <p class="text-xs text-slate-500">每位老師可串接「自己的 Google 試算表」，跨電腦即時同步學生與班級資料</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCloudModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Cloud Modal Tabs -->
+            <div class="flex gap-2 my-4 shrink-0">
+                <button type="button" onclick="switchCloudTab('login')" id="cloud-tab-login" class="flex-1 py-2.5 px-4 rounded-xl bg-teal-600 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center space-x-1.5">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span>登入／管理我的雲端</span>
+                </button>
+                <button type="button" onclick="switchCloudTab('setup')" id="cloud-tab-setup" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center justify-center space-x-1.5">
+                    <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                    <span>第一次使用？2 分鐘建立自己的雲端</span>
+                </button>
+            </div>
+
+            <!-- Tab 1: Login & Connected Management -->
+            <div id="cloud-panel-login" class="flex-1 overflow-y-auto space-y-4 pr-1">
+                <!-- Disconnected Login Form -->
+                <form id="cloud-login-form" onsubmit="handleCloudLogin(event)" class="space-y-4">
+                    <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-900 leading-relaxed">
+                        <strong>🔒 隱私與即時同步保障：</strong>所有學生名單、點名、積分與輔導日誌都直接存在<strong>您自己的 Google 試算表</strong>中，與其他老師完全隔離；在教室電腦、家中筆電或手機登入後皆可即時同步更新！
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">我的 Google 雲端同步網址（Apps Script 網頁應用程式網址）</label>
+                        <input type="url" id="cloud-url-input" required placeholder="https://script.google.com/macros/s/xxxxxxxx/exec" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">教師管理密碼（首次部署預設為 1234，登入後可修改）</label>
+                        <input type="password" id="cloud-pw-input" required placeholder="請輸入您的教師雲端密碼" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <label class="flex items-center space-x-2 text-xs text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="cloud-remember-checkbox" checked class="rounded text-teal-600">
+                        <span>在此電腦記住登入狀態（若使用公用教室電腦，建議取消勾選或課後點「安全登出」）</span>
+                    </label>
+                    <button type="submit" id="cloud-login-submit-btn" class="w-full py-3 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-sm font-extrabold rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
+                        <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                        <span>連線並同步我的 Google 雲端資料庫</span>
+                    </button>
+                </form>
+
+                <!-- Connected Dashboard -->
+                <div id="cloud-connected-panel" class="hidden space-y-4">
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span class="text-sm font-extrabold text-emerald-900">已連線至您的個人 Google 雲端</span>
+                            </div>
+                            <div id="cloud-connected-sheet-name" class="text-xs text-emerald-800 font-bold mt-1">試算表：載入中...</div>
+                            <div id="cloud-last-sync-detail" class="text-[11px] text-emerald-700 mt-0.5">上次雲端同步時間：--</div>
+                        </div>
+                        <a id="cloud-open-sheet-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3.5 py-2 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-xl transition items-center space-x-1.5 shrink-0">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>開啟我的 Google 試算表</span>
+                        </a>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" onclick="manualCloudPush()" class="py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold rounded-xl transition flex items-center justify-center space-x-1.5">
+                            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                            <span>立即寫入同步至雲端</span>
+                        </button>
+                        <button type="button" onclick="manualCloudPull()" class="py-2.5 px-4 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs sm:text-sm font-bold rounded-xl transition flex items-center justify-center space-x-1.5">
+                            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                            <span>從雲端拉取最新資料</span>
+                        </button>
+                    </div>
+
+                    <!-- Change Cloud Password -->
+                    <form onsubmit="handleCloudChangePassword(event)" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                        <div class="text-xs font-extrabold text-slate-800">修改我的雲端後台密碼</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input type="password" id="cloud-new-pw" required minlength="4" placeholder="輸入新密碼（至少 4 碼）" class="border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs">
+                            <input type="password" id="cloud-new-pw-confirm" required minlength="4" placeholder="再次確認新密碼" class="border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs">
+                        </div>
+                        <button type="submit" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition">更新雲端密碼</button>
+                    </form>
+
+                    <!-- Safe Logout -->
+                    <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-extrabold text-rose-900">登出雲端後台</div>
+                            <div class="text-[11px] text-rose-700 mt-0.5">在教室公用電腦下課前點「安全登出並清空本機」，可確保不殘留學生個資（雲端試算表資料完全保留）。</div>
+                        </div>
+                        <div class="flex gap-2 shrink-0">
+                            <button type="button" onclick="logoutCloud(false)" class="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-xl transition">僅登出</button>
+                            <button type="button" onclick="logoutCloud(true)" class="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition">安全登出並清空本機</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: 2-Minute Setup Guide -->
+            <div id="cloud-panel-setup" class="hidden flex-1 overflow-y-auto space-y-4 pr-1 text-xs sm:text-sm text-slate-700">
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
+                    <strong>✨ 只需設定一次（約 2 分鐘）！</strong>設定完成後，您就會擁有一份存放在自己 Google 雲端硬碟的專屬班級資料庫，每次點名、加扣分、寫輔導日誌都會自動同步成整齊的 Google 試算表分頁！
+                </div>
+
+                <ol class="space-y-3 list-decimal list-inside leading-relaxed text-xs sm:text-sm">
+                    <li class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <strong>建立空白試算表：</strong>開啟 <a href="https://sheets.new" target="_blank" rel="noopener noreferrer" class="text-teal-700 font-bold underline">sheets.new（一鍵新增 Google 試算表）</a>，替試算表命名（例如：<code class="bg-white px-1.5 py-0.5 rounded border">八年三班＿班級經營資料庫</code>）。
+                    </li>
+                    <li class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <strong>開啟 Apps Script：</strong>在試算表上方選單點選 <strong>「擴充功能」→「Apps Script」</strong>。
+                    </li>
+                    <li class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div><strong>貼上串接程式碼：</strong>把編輯區原本的內容全選刪除，點擊下方按鈕複製程式碼後貼上，並按 <strong>Ctrl + S</strong> 儲存。</div>
+                        <button type="button" onclick="copyAppsScriptCode()" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition flex items-center justify-center space-x-1.5">
+                            <i data-lucide="copy" class="w-4 h-4 text-teal-400"></i>
+                            <span>📋 一鍵複製 Google 雲端串接程式碼 (Code.gs)</span>
+                        </button>
+                    </li>
+                    <li class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <strong>部署為網頁應用程式：</strong>點右上角藍色 <strong>「部署」→「新增部署作業」</strong> → 左側齒輪類型選擇 <strong>「網頁應用程式」</strong>：
+                        <ul class="list-disc list-inside ml-4 mt-1.5 space-y-1 text-xs text-slate-600">
+                            <li>執行身分：選擇 <strong>「我（您的 Google 帳號）」</strong></li>
+                            <li>誰可以存取：選擇 <strong>「所有人」</strong>（放心，程式碼內建密碼鎖，沒有密碼無法讀寫）</li>
+                            <li>點 <strong>「部署」</strong> 並同意 Google 授權（若看到未驗證提示，點「進階」→「前往未命名專案」）</li>
+                        </ul>
+                    </li>
+                    <li class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-900">
+                        <strong>完成登入：</strong>複製畫面產生的 <strong>「網頁應用程式網址」</strong>，切回上方 <strong>「登入／管理我的雲端」</strong> 分頁貼上，輸入預設密碼 <code class="bg-white px-1.5 py-0.5 rounded font-bold border border-teal-200">1234</code> 即可開始即時雲端同步（登入後請記得立即修改密碼）！
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
     <!-- Mobile Top Header -->
     <header class="lg:hidden bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-40 shadow-sm no-print">
         <div class="flex items-center space-x-2.5">
@@ -97,12 +240,18 @@
             </div>
             <div>
                 <div id="mobile-class-name" class="text-sm font-extrabold text-slate-900 leading-tight">班級經營工作站</div>
-                <div class="text-[11px] text-teal-700 font-semibold">GitHub Pages 導師系統</div>
+                <div id="mobile-cloud-sub" class="text-[11px] text-teal-700 font-semibold">本機模式（可連線 Google 雲端）</div>
             </div>
         </div>
-        <button type="button" onclick="toggleMobileSidebar()" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100">
-            <i data-lucide="menu" class="w-6 h-6"></i>
-        </button>
+        <div class="flex items-center space-x-1.5">
+            <button type="button" onclick="openCloudModal()" class="px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold flex items-center space-x-1">
+                <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                <span>雲端</span>
+            </button>
+            <button type="button" onclick="toggleMobileSidebar()" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
     </header>
 
     <!-- Left Sidebar Navigation -->
@@ -160,8 +309,16 @@
             </button>
         </nav>
 
-        <!-- Bottom Data Backup & GitHub Pages Badge -->
+        <!-- Bottom Cloud Backend, Backup & Settings -->
         <div class="p-3.5 border-t border-slate-100 bg-slate-50/70 space-y-2">
+            <button type="button" onclick="openCloudModal()" id="sidebar-cloud-btn" class="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white text-xs font-extrabold flex items-center justify-center space-x-1.5 shadow-sm transition">
+                <i data-lucide="cloud" class="w-4 h-4"></i>
+                <span id="sidebar-cloud-btn-label">登入我的 Google 雲端後台</span>
+            </button>
+            <div id="cloud-sync-indicator" class="text-[11px] text-slate-500 text-center flex items-center justify-center space-x-1.5 py-0.5">
+                <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="cloud-sync-text">本機模式（尚未連線個人雲端）</span>
+            </div>
             <div class="grid grid-cols-2 gap-1.5">
                 <button type="button" onclick="exportBackupJSON()" class="px-2.5 py-2 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center space-x-1 transition">
                     <i data-lucide="download" class="w-3.5 h-3.5 text-teal-600"></i>
@@ -177,10 +334,6 @@
                 <i data-lucide="settings" class="w-3.5 h-3.5"></i>
                 <span>班級資訊與名單設定</span>
             </button>
-            <div class="text-[11px] text-slate-400 text-center pt-0.5 flex items-center justify-center space-x-1">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>本機自動存檔（GitHub Pages 就緒）</span>
-            </div>
         </div>
     </aside>
 
@@ -874,11 +1027,14 @@
         let pickerRemainingIds = [];
         let pickerHistory = [];
 
-        function saveData() {
+        function saveData(skipCloudSync = false) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
             } catch (e) {
                 console.error('Save error:', e);
+            }
+            if (!skipCloudSync && typeof scheduleCloudSync === 'function') {
+                scheduleCloudSync();
             }
         }
 
@@ -1982,13 +2138,21 @@
                             <input type="text" id="set-goal" value="${escapeHtml(appData.classInfo.weeklyGoal)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">學生名單（每行格式：座號,姓名,組別）</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-bold text-slate-700">學生名單（每行格式：座號,姓名,組別）</label>
+                                <label class="text-xs font-bold text-teal-700 hover:underline cursor-pointer flex items-center space-x-1">
+                                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                                    <span>從 Excel / CSV 匯入名單</span>
+                                    <input type="file" accept=".xlsx,.xls,.csv" onchange="importRosterFromExcel(event)" class="hidden">
+                                </label>
+                            </div>
                             <textarea id="set-roster" rows="7" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-mono">${escapeHtml(rosterLines)}</textarea>
                             <p class="text-[11px] text-slate-400 mt-1">若未填寫組別，系統將預設每 4 人一組；既有同座號同學的分數會自動保留。</p>
                         </div>
                     </form>
                 `,
                 footerHtml: `
+                    <button type="button" onclick="resetToCleanClass()" class="mr-auto px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl">清空範例（建新班）</button>
                     <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">取消</button>
                     <button type="submit" form="settings-form" class="px-5 py-2 bg-teal-600 text-white text-xs font-bold rounded-xl">儲存設定</button>
                 `
@@ -2079,6 +2243,445 @@
             showToast('班級表現 Excel 報表已下載！');
         };
 
+        window.importRosterFromExcel = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+                    const lines = [];
+                    rows.forEach((r, idx) => {
+                        if (!Array.isArray(r) || r.length < 2) return;
+                        const seat = String(r[0] ?? '').trim();
+                        const name = String(r[1] ?? '').trim();
+                        const grp = r[2] !== undefined && String(r[2]).trim() ? String(r[2]).trim() : String(Math.floor(lines.length / 4) + 1);
+                        if (!seat || !name) return;
+                        if (['座號', '序號', '學號', 'seat', 'id'].includes(seat.toLowerCase())) return;
+                        lines.push(`${seat},${name},${grp}`);
+                    });
+                    if (lines.length === 0) {
+                        showToast('未讀取到有效名單（第一欄請為座號、第二欄為姓名）', 'error');
+                        return;
+                    }
+                    document.getElementById('set-roster').value = lines.join('\n');
+                    showToast(`已讀取 ${lines.length} 位同學名單，請按「儲存設定」完成套用！`, 'success');
+                } catch {
+                    showToast('讀取 Excel 檔案失敗，請確認檔案格式', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            e.target.value = '';
+        };
+
+        window.resetToCleanClass = function() {
+            appData.announcements = [];
+            appData.countdowns = [];
+            appData.pointsLog = [];
+            appData.guidanceNotes = [];
+            appData.attendance = {};
+            appData.students.forEach(s => s.points = 0);
+            appData.contactBook = { homework: '', bring: '', note: '' };
+            saveData();
+            closeModal();
+            renderAll();
+            showToast('已清除範例公告、積分與日誌，您可以開始建立專屬班級資料！', 'info');
+        };
+
+        // =========================================================================
+        // 11. Teacher Personal Google Sheets Cloud Backend (Real-Time Sync)
+        // =========================================================================
+        const CLOUD_STORAGE_KEY = 'class_management_cloud_auth_v1';
+        const APPS_SCRIPT_CODE = "/**\n * 班級經營數位工作站 — 教師個人專屬 Google 雲端資料庫串接腳本 (Code.gs)\n *\n * 【使用方式】\n * 1. 在您自己的 Google 雲端硬碟建立一份新的 Google 試算表。\n * 2. 點選試算表上方選單「擴充功能」→「Apps Script」。\n * 3. 將此程式碼完整貼上覆蓋原有內容，按 Ctrl+S 儲存。\n * 4. 點右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」：\n *    - 執行身分：我（您的 Google 帳號）\n *    - 誰可以存取：所有人（本程式內建教師密碼驗證，無密碼無法讀寫）\n * 5. 部署並授權完成後，複製「網頁應用程式網址」，回到班級經營網站登入即可！\n *\n * 預設教師後台密碼：1234（登入網站後可隨時於後台修改密碼）\n */\n\nconst DEFAULT_PASSWORD = '1234';\nconst STATE_SHEET_NAME = '_系統同步狀態';\nconst CHUNK_SIZE = 40000; // Google Sheets 單一儲存格上限為 50,000 字元，切塊保存確保不溢位\n\nfunction getStoredPassword() {\n  const props = PropertiesService.getScriptProperties();\n  return props.getProperty('TEACHER_PASSWORD') || DEFAULT_PASSWORD;\n}\n\nfunction jsonOut(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction doGet() {\n  return jsonOut({\n    ok: true,\n    service: 'Class Management Hub Cloud Sync',\n    message: '雲端同步服務運作正常！請回到「班級經營數位工作站」網頁輸入此網址與教師密碼登入。'\n  });\n}\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock();\n  if (!lock.tryLock(15000)) {\n    return jsonOut({ ok: false, error: '雲端忙碌中，請稍後再試' });\n  }\n\n  try {\n    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';\n    const body = JSON.parse(raw);\n    const action = String(body.action || '');\n    const password = String(body.password || '').trim();\n    const expectedPw = getStoredPassword();\n\n    if (!password || password !== expectedPw) {\n      return jsonOut({ ok: false, error: '教師管理密碼錯誤，請重新確認！' });\n    }\n\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n    const sheetUrl = ss.getUrl();\n\n    if (action === 'load') {\n      const loaded = loadStateFromSheet(ss);\n      return jsonOut({\n        ok: true,\n        hasData: loaded.data !== null,\n        data: loaded.data,\n        updatedAt: loaded.updatedAt,\n        sheetUrl: sheetUrl,\n        sheetName: ss.getName()\n      });\n    }\n\n    if (action === 'save') {\n      const data = body.data;\n      if (!data || typeof data !== 'object') {\n        return jsonOut({ ok: false, error: '缺少有效的班級資料' });\n      }\n      const nowStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss');\n      saveStateToSheet(ss, data, nowStr);\n      syncReadableSheets(ss, data, nowStr);\n      return jsonOut({\n        ok: true,\n        updatedAt: nowStr,\n        sheetUrl: sheetUrl,\n        sheetName: ss.getName()\n      });\n    }\n\n    if (action === 'change_password') {\n      const newPassword = String(body.newPassword || '').trim();\n      if (newPassword.length < 4) {\n        return jsonOut({ ok: false, error: '新密碼長度請至少設定 4 個字元' });\n      }\n      PropertiesService.getScriptProperties().setProperty('TEACHER_PASSWORD', newPassword);\n      return jsonOut({ ok: true, message: '教師雲端密碼已更新成功' });\n    }\n\n    return jsonOut({ ok: false, error: '不支援的操作類型：' + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: '雲端執行錯誤：' + String(err) });\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction getOrCreateSheet(ss, name) {\n  let sheet = ss.getSheetByName(name);\n  if (!sheet) {\n    sheet = ss.insertSheet(name);\n  }\n  return sheet;\n}\n\nfunction loadStateFromSheet(ss) {\n  const sheet = ss.getSheetByName(STATE_SHEET_NAME);\n  if (!sheet) {\n    return { data: null, updatedAt: '' };\n  }\n  const lastRow = sheet.getLastRow();\n  if (lastRow < 2) {\n    return { data: null, updatedAt: '' };\n  }\n  const updatedAt = String(sheet.getRange(1, 2).getValue() || '');\n  const chunkValues = sheet.getRange(2, 1, lastRow - 1, 1).getValues();\n  const jsonStr = chunkValues.map(function(r) { return String(r[0] || ''); }).join('');\n  if (!jsonStr) {\n    return { data: null, updatedAt: updatedAt };\n  }\n  return {\n    data: JSON.parse(jsonStr),\n    updatedAt: updatedAt\n  };\n}\n\nfunction saveStateToSheet(ss, data, nowStr) {\n  const sheet = getOrCreateSheet(ss, STATE_SHEET_NAME);\n  const jsonStr = JSON.stringify(data);\n  const rows = [['最後同步時間', nowStr]];\n  for (let i = 0; i < jsonStr.length; i += CHUNK_SIZE) {\n    rows.push([jsonStr.slice(i, i + CHUNK_SIZE), '']);\n  }\n  sheet.clearContents();\n  sheet.getRange(1, 1, rows.length, 2).setValues(rows);\n}\n\nfunction syncReadableSheets(ss, data, nowStr) {\n  const attLabels = {\n    present: '出席',\n    late: '遲到',\n    personal: '事假',\n    sick: '病假',\n    official: '公假'\n  };\n\n  // 1. 學生名單與積分\n  const stuSheet = getOrCreateSheet(ss, '學生名單與積分');\n  const students = Array.isArray(data.students) ? data.students : [];\n  const attendance = data.attendance || {};\n  const stuRows = [['座號', '姓名', '組別', '目前積分', '今日出席狀態', '最後更新時間']];\n  students.forEach(function(s) {\n    const stKey = attendance[s.id] || 'present';\n    stuRows.push([\n      String(s.seat || ''),\n      String(s.name || ''),\n      '第 ' + (s.group || 1) + ' 組',\n      Number(s.points || 0),\n      attLabels[stKey] || '出席',\n      nowStr\n    ]);\n  });\n  writeTable(stuSheet, stuRows, '#0f766e');\n\n  // 2. 加扣分紀錄\n  const logSheet = getOrCreateSheet(ss, '加扣分紀錄');\n  const logs = Array.isArray(data.pointsLog) ? data.pointsLog : [];\n  const logRows = [['時間', '對象', '分數變動', '事由']];\n  logs.forEach(function(item) {\n    logRows.push([\n      String(item.time || ''),\n      String(item.target || ''),\n      Number(item.delta || 0),\n      String(item.reason || '')\n    ]);\n  });\n  writeTable(logSheet, logRows, '#0d9488');\n\n  // 3. 班級公告與行事倒數\n  const annSheet = getOrCreateSheet(ss, '班級公告與行事');\n  const anns = Array.isArray(data.announcements) ? data.announcements : [];\n  const cds = Array.isArray(data.countdowns) ? data.countdowns : [];\n  const annRows = [['類別', '標題', '標籤', '日期', '內容 / 置頂']];\n  cds.forEach(function(c) {\n    annRows.push(['行事倒數', String(c.title || ''), '倒數日', String(c.date || ''), '']);\n  });\n  anns.forEach(function(a) {\n    annRows.push([\n      '班級公告',\n      String(a.title || ''),\n      String(a.tag || ''),\n      String(a.date || ''),\n      (a.pinned ? '[置頂] ' : '') + String(a.content || '')\n    ]);\n  });\n  writeTable(annSheet, annRows, '#d97706');\n\n  // 4. 導師觀察與輔導日誌\n  const guideSheet = getOrCreateSheet(ss, '導師輔導日誌');\n  const notes = Array.isArray(data.guidanceNotes) ? data.guidanceNotes : [];\n  const stuMap = {};\n  students.forEach(function(s) { stuMap[s.id] = s; });\n  const typeMap = {\n    praise: '亮點讚美',\n    learning: '學習觀察',\n    parent: '親師聯繫',\n    care: '情緒關懷'\n  };\n  const guideRows = [['日期', '座號', '姓名', '類型', '觀察與輔導內容']];\n  notes.forEach(function(n) {\n    const s = stuMap[n.studentId] || {};\n    guideRows.push([\n      String(n.date || ''),\n      String(s.seat || ''),\n      String(s.name || ''),\n      typeMap[n.type] || String(n.type || ''),\n      String(n.content || '')\n    ]);\n  });\n  writeTable(guideSheet, guideRows, '#475569');\n}\n\nfunction writeTable(sheet, rows, headerBg) {\n  sheet.clearContents();\n  if (rows.length === 0) return;\n  sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);\n  sheet.getRange(1, 1, 1, rows[0].length)\n    .setBackground(headerBg)\n    .setFontColor('#ffffff')\n    .setFontWeight('bold');\n  sheet.setFrozenRows(1);\n}\n";
+
+        let cloudState = {
+            url: '',
+            password: '',
+            remember: true,
+            connected: false,
+            syncing: false,
+            dirty: false,
+            lastSyncAt: '',
+            sheetName: '',
+            sheetUrl: ''
+        };
+        let cloudSyncTimer = null;
+
+        function loadCloudCredentials() {
+            try {
+                const raw = localStorage.getItem(CLOUD_STORAGE_KEY) || sessionStorage.getItem(CLOUD_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.url && parsed.password) {
+                    cloudState.url = parsed.url;
+                    cloudState.password = parsed.password;
+                    cloudState.remember = !!parsed.remember;
+                    cloudState.sheetName = parsed.sheetName || '';
+                    cloudState.sheetUrl = parsed.sheetUrl || '';
+                    cloudState.lastSyncAt = parsed.lastSyncAt || '';
+                }
+            } catch {}
+        }
+
+        function persistCloudCredentials() {
+            const payload = JSON.stringify({
+                url: cloudState.url,
+                password: cloudState.password,
+                remember: cloudState.remember,
+                sheetName: cloudState.sheetName,
+                sheetUrl: cloudState.sheetUrl,
+                lastSyncAt: cloudState.lastSyncAt
+            });
+            if (cloudState.remember) {
+                localStorage.setItem(CLOUD_STORAGE_KEY, payload);
+                sessionStorage.removeItem(CLOUD_STORAGE_KEY);
+            } else {
+                sessionStorage.setItem(CLOUD_STORAGE_KEY, payload);
+                localStorage.removeItem(CLOUD_STORAGE_KEY);
+            }
+        }
+
+        function clearCloudCredentials() {
+            localStorage.removeItem(CLOUD_STORAGE_KEY);
+            sessionStorage.removeItem(CLOUD_STORAGE_KEY);
+            cloudState.url = '';
+            cloudState.password = '';
+            cloudState.connected = false;
+            cloudState.syncing = false;
+            cloudState.dirty = false;
+            cloudState.sheetName = '';
+            cloudState.sheetUrl = '';
+            cloudState.lastSyncAt = '';
+        }
+
+        async function callCloudApi(url, payload, keepalive = false) {
+            // Use text/plain to make it a CORS-simple request (no preflight OPTIONS needed for Apps Script)
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload),
+                keepalive
+            });
+            const text = await res.text();
+            let json;
+            try {
+                json = JSON.parse(text);
+            } catch {
+                throw new Error('雲端回應格式異常，請確認部署權限已設為「所有人」且網址正確');
+            }
+            if (!json.ok) {
+                throw new Error(json.error || '雲端操作失敗');
+            }
+            return json;
+        }
+
+        function updateCloudUI() {
+            const btnLabel = document.getElementById('sidebar-cloud-btn-label');
+            const btn = document.getElementById('sidebar-cloud-btn');
+            const dot = document.getElementById('cloud-sync-dot');
+            const text = document.getElementById('cloud-sync-text');
+            const mobileSub = document.getElementById('mobile-cloud-sub');
+
+            if (cloudState.connected) {
+                if (btnLabel) btnLabel.textContent = cloudState.syncing ? '雲端同步中...' : '管理我的 Google 雲端';
+                if (btn) btn.className = 'w-full px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center space-x-1.5 shadow-sm transition';
+                if (dot) dot.className = cloudState.syncing ? 'w-2 h-2 rounded-full bg-blue-500 animate-ping' : 'w-2 h-2 rounded-full bg-emerald-500';
+                const shortTime = cloudState.lastSyncAt ? cloudState.lastSyncAt.slice(-8) : '剛才';
+                if (text) text.textContent = cloudState.syncing ? '正在即時寫入 Google 試算表...' : `Google 雲端已同步 ✓ (${shortTime})`;
+                if (mobileSub) mobileSub.textContent = cloudState.syncing ? '☁️ 雲端同步中...' : `☁️ 雲端已同步 (${shortTime})`;
+            } else {
+                if (btnLabel) btnLabel.textContent = '登入我的 Google 雲端後台';
+                if (btn) btn.className = 'w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white text-xs font-extrabold flex items-center justify-center space-x-1.5 shadow-sm transition';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                if (text) text.textContent = '本機模式（尚未連線個人雲端）';
+                if (mobileSub) mobileSub.textContent = '本機模式（可連線 Google 雲端）';
+            }
+
+            // Update Cloud Modal panels if open
+            const loginForm = document.getElementById('cloud-login-form');
+            const connPanel = document.getElementById('cloud-connected-panel');
+            if (loginForm && connPanel) {
+                loginForm.classList.toggle('hidden', cloudState.connected);
+                connPanel.classList.toggle('hidden', !cloudState.connected);
+                if (cloudState.connected) {
+                    const nameEl = document.getElementById('cloud-connected-sheet-name');
+                    const timeEl = document.getElementById('cloud-last-sync-detail');
+                    const linkEl = document.getElementById('cloud-open-sheet-link');
+                    if (nameEl) nameEl.textContent = `試算表：${cloudState.sheetName || '我的班級經營資料庫'}`;
+                    if (timeEl) timeEl.textContent = `上次雲端同步時間：${cloudState.lastSyncAt || '剛才'}`;
+                    if (linkEl) {
+                        if (cloudState.sheetUrl) {
+                            linkEl.href = cloudState.sheetUrl;
+                            linkEl.classList.remove('hidden');
+                            linkEl.classList.add('inline-flex');
+                        } else {
+                            linkEl.classList.add('hidden');
+                        }
+                    }
+                }
+            }
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function scheduleCloudSync() {
+            if (!cloudState.connected || !cloudState.url || !cloudState.password) return;
+            cloudState.dirty = true;
+            if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+            cloudSyncTimer = setTimeout(() => {
+                pushToCloud(false);
+            }, 1200);
+        }
+
+        async function pushToCloud(showSuccessToast = false, keepalive = false) {
+            if (!cloudState.connected || !cloudState.url || !cloudState.password) return;
+            cloudState.syncing = true;
+            cloudState.dirty = false;
+            updateCloudUI();
+            try {
+                const res = await callCloudApi(cloudState.url, {
+                    action: 'save',
+                    password: cloudState.password,
+                    data: appData
+                }, keepalive);
+                cloudState.lastSyncAt = res.updatedAt || new Date().toLocaleTimeString('zh-TW', { hour12: false });
+                if (res.sheetName) cloudState.sheetName = res.sheetName;
+                if (res.sheetUrl) cloudState.sheetUrl = res.sheetUrl;
+                persistCloudCredentials();
+                if (showSuccessToast) showToast('已即時同步至您的 Google 試算表！', 'success');
+            } catch (err) {
+                console.error('Cloud push error:', err);
+                if (showSuccessToast) showToast(err.message || '雲端同步失敗', 'error');
+            } finally {
+                cloudState.syncing = false;
+                updateCloudUI();
+            }
+        }
+
+        window.addEventListener('pagehide', () => {
+            if (cloudState.connected && cloudState.dirty) {
+                if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+                pushToCloud(false, true);
+            }
+        });
+
+        window.openCloudModal = function(tab = 'login') {
+            switchCloudTab(tab);
+            if (!cloudState.connected && cloudState.url) {
+                document.getElementById('cloud-url-input').value = cloudState.url;
+            }
+            updateCloudUI();
+            const m = document.getElementById('cloud-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.closeCloudModal = function() {
+            const m = document.getElementById('cloud-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        window.switchCloudTab = function(tab) {
+            const isLogin = tab === 'login';
+            document.getElementById('cloud-panel-login').classList.toggle('hidden', !isLogin);
+            document.getElementById('cloud-panel-setup').classList.toggle('hidden', isLogin);
+            const btnLogin = document.getElementById('cloud-tab-login');
+            const btnSetup = document.getElementById('cloud-tab-setup');
+            if (isLogin) {
+                btnLogin.className = 'flex-1 py-2.5 px-4 rounded-xl bg-teal-600 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center space-x-1.5';
+                btnSetup.className = 'flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center justify-center space-x-1.5';
+            } else {
+                btnSetup.className = 'flex-1 py-2.5 px-4 rounded-xl bg-teal-600 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center space-x-1.5';
+                btnLogin.className = 'flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center justify-center space-x-1.5';
+            }
+        };
+
+        window.copyAppsScriptCode = function() {
+            navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(() => {
+                showToast('已複製 Google 雲端串接程式碼 (Code.gs)！請貼到 Apps Script 並儲存', 'success');
+            }).catch(() => {
+                openModal({
+                    title: '請手動複製 Code.gs 程式碼',
+                    bodyHtml: `<textarea rows="12" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-mono">${escapeHtml(APPS_SCRIPT_CODE)}</textarea>`
+                });
+            });
+        };
+
+        window.handleCloudLogin = async function(e) {
+            e.preventDefault();
+            const url = document.getElementById('cloud-url-input').value.trim();
+            const password = document.getElementById('cloud-pw-input').value.trim();
+            const remember = document.getElementById('cloud-remember-checkbox').checked;
+            if (!url.startsWith('https://script.google.com/')) {
+                showToast('請輸入正確的 Google Apps Script 網頁應用程式網址（開頭為 https://script.google.com/）', 'error');
+                return;
+            }
+            const submitBtn = document.getElementById('cloud-login-submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '連線驗證與載入雲端資料中...';
+
+            try {
+                const res = await callCloudApi(url, { action: 'load', password });
+                cloudState.url = url;
+                cloudState.password = password;
+                cloudState.remember = remember;
+                cloudState.connected = true;
+                cloudState.sheetName = res.sheetName || '';
+                cloudState.sheetUrl = res.sheetUrl || '';
+                cloudState.lastSyncAt = res.updatedAt || '';
+
+                if (res.hasData && res.data && Array.isArray(res.data.students)) {
+                    appData = {
+                        ...structuredClone(DEFAULT_DATA),
+                        ...res.data,
+                        classInfo: { ...DEFAULT_DATA.classInfo, ...(res.data.classInfo || {}) },
+                        contactBook: { ...DEFAULT_DATA.contactBook, ...(res.data.contactBook || {}) },
+                        seating: { ...DEFAULT_DATA.seating, ...(res.data.seating || {}) }
+                    };
+                    saveData(true);
+                    ensureSeatingOrder();
+                    resetPickerPool(true);
+                    renderAll();
+                    persistCloudCredentials();
+                    showToast(`雲端登入成功！已從「${cloudState.sheetName || 'Google 試算表'}」載入您的班級資料`, 'success');
+                } else {
+                    // First time connecting to a fresh empty Google Sheet -> initialize it with current data
+                    await pushToCloud(false);
+                    showToast('首次連線成功！已自動在您的 Google 試算表建立 5 個同步工作表', 'success');
+                }
+                document.getElementById('cloud-pw-input').value = '';
+                updateCloudUI();
+            } catch (err) {
+                showToast(err.message || '連線失敗，請檢查網址與密碼', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i data-lucide="cloud-upload" class="w-4 h-4"></i><span>連線並同步我的 Google 雲端資料庫</span>';
+                if (window.lucide) window.lucide.createIcons();
+            }
+        };
+
+        window.manualCloudPush = function() {
+            pushToCloud(true);
+        };
+
+        window.manualCloudPull = async function() {
+            if (!cloudState.connected) return;
+            cloudState.syncing = true;
+            updateCloudUI();
+            try {
+                const res = await callCloudApi(cloudState.url, { action: 'load', password: cloudState.password });
+                if (res.hasData && res.data && Array.isArray(res.data.students)) {
+                    appData = {
+                        ...structuredClone(DEFAULT_DATA),
+                        ...res.data,
+                        classInfo: { ...DEFAULT_DATA.classInfo, ...(res.data.classInfo || {}) },
+                        contactBook: { ...DEFAULT_DATA.contactBook, ...(res.data.contactBook || {}) },
+                        seating: { ...DEFAULT_DATA.seating, ...(res.data.seating || {}) }
+                    };
+                    cloudState.lastSyncAt = res.updatedAt || cloudState.lastSyncAt;
+                    saveData(true);
+                    ensureSeatingOrder();
+                    resetPickerPool(true);
+                    renderAll();
+                    showToast('已從 Google 試算表拉取最新班級資料！', 'success');
+                } else {
+                    showToast('雲端試算表目前為空白，尚未有資料可拉取', 'info');
+                }
+            } catch (err) {
+                showToast(err.message || '從雲端拉取失敗', 'error');
+            } finally {
+                cloudState.syncing = false;
+                updateCloudUI();
+            }
+        };
+
+        window.handleCloudChangePassword = async function(e) {
+            e.preventDefault();
+            const newPw = document.getElementById('cloud-new-pw').value.trim();
+            const confirmPw = document.getElementById('cloud-new-pw-confirm').value.trim();
+            if (newPw.length < 4) {
+                showToast('新密碼至少需要 4 個字元', 'error');
+                return;
+            }
+            if (newPw !== confirmPw) {
+                showToast('兩次輸入的新密碼不一致！', 'error');
+                return;
+            }
+            try {
+                await callCloudApi(cloudState.url, {
+                    action: 'change_password',
+                    password: cloudState.password,
+                    newPassword: newPw
+                });
+                cloudState.password = newPw;
+                persistCloudCredentials();
+                document.getElementById('cloud-new-pw').value = '';
+                document.getElementById('cloud-new-pw-confirm').value = '';
+                showToast('教師雲端密碼已更新成功！', 'success');
+            } catch (err) {
+                showToast(err.message || '修改密碼失敗', 'error');
+            }
+        };
+
+        window.logoutCloud = function(clearLocalCache) {
+            if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+            clearCloudCredentials();
+            if (clearLocalCache) {
+                localStorage.removeItem(STORAGE_KEY);
+                appData = structuredClone(DEFAULT_DATA);
+                ensureSeatingOrder();
+                resetPickerPool(true);
+                renderAll();
+                showToast('已安全登出並清空此電腦上的學生資料（您的雲端試算表資料完全保留）', 'info');
+            } else {
+                showToast('已登出雲端後台，目前切換回本機模式', 'info');
+            }
+            updateCloudUI();
+            closeCloudModal();
+        };
+
+        async function autoReconnectCloudOnLoad() {
+            loadCloudCredentials();
+            if (!cloudState.url || !cloudState.password) {
+                updateCloudUI();
+                return;
+            }
+            cloudState.connected = true;
+            cloudState.syncing = true;
+            updateCloudUI();
+            try {
+                const res = await callCloudApi(cloudState.url, { action: 'load', password: cloudState.password });
+                cloudState.sheetName = res.sheetName || cloudState.sheetName;
+                cloudState.sheetUrl = res.sheetUrl || cloudState.sheetUrl;
+                cloudState.lastSyncAt = res.updatedAt || cloudState.lastSyncAt;
+                if (res.hasData && res.data && Array.isArray(res.data.students)) {
+                    appData = {
+                        ...structuredClone(DEFAULT_DATA),
+                        ...res.data,
+                        classInfo: { ...DEFAULT_DATA.classInfo, ...(res.data.classInfo || {}) },
+                        contactBook: { ...DEFAULT_DATA.contactBook, ...(res.data.contactBook || {}) },
+                        seating: { ...DEFAULT_DATA.seating, ...(res.data.seating || {}) }
+                    };
+                    saveData(true);
+                    ensureSeatingOrder();
+                    resetPickerPool(true);
+                    renderAll();
+                }
+                persistCloudCredentials();
+            } catch (err) {
+                console.warn('Auto cloud reconnect warning:', err);
+                cloudState.connected = false;
+                showToast('雲端自動連線逾時或密碼已變更，請重新登入雲端後台', 'warn');
+            } finally {
+                cloudState.syncing = false;
+                updateCloudUI();
+            }
+        }
+
         // =========================================================================
         // 11. Init
         // =========================================================================
@@ -2097,6 +2700,7 @@
             ensureSeatingOrder();
             resetPickerPool(true);
             renderAll();
+            autoReconnectCloudOnLoad();
         });
     </script>
 </body>
