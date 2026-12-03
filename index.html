@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班級經營數位工作站｜智慧導師管理平台</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS (XLSX) for Excel Import/Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+            background-color: #f7f8f5;
+            color: #1e293b;
+        }
+        .fade-in {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .nav-active {
+            background: linear-gradient(135deg, #0f766e, #0d9488);
+            color: #ffffff !important;
+            box-shadow: 0 4px 14px rgba(15, 118, 110, 0.25);
+        }
+        .nav-active svg {
+            color: #ffffff !important;
+        }
+        .seat-card {
+            transition: all 0.18s ease;
+        }
+        .seat-card:hover {
+            transform: translateY(-2px);
+        }
+        .seat-selected {
+            ring: 3px;
+            box-shadow: 0 0 0 3px #f59e0b;
+            background-color: #fffbeb !important;
+            border-color: #f59e0b !important;
+        }
+        .pulse-glow {
+            animation: pulseGlow 1.5s infinite;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.35); }
+            50% { box-shadow: 0 0 0 12px rgba(13, 148, 136, 0); }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+            main { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none max-w-md no-print"></div>
+
+    <!-- Custom Modal -->
+    <div id="app-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl fade-in max-h-[88vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <h3 id="modal-title" class="text-lg font-extrabold text-slate-900">視窗標題</h3>
+                <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="text-sm text-slate-600"></div>
+            <div id="modal-footer" class="flex justify-end gap-2 mt-6 pt-3 border-t border-slate-100"></div>
+        </div>
+    </div>
+
+    <!-- Mobile Top Header -->
+    <header class="lg:hidden bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between sticky top-0 z-40 shadow-xs no-print">
+        <div class="flex items-center space-x-2.5">
+            <div class="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-xs">
+                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <div id="mobile-class-name" class="text-sm font-extrabold text-slate-900 leading-tight">班級經營工作站</div>
+                <div class="text-[11px] text-teal-700 font-semibold">GitHub Pages 導師系統</div>
+            </div>
+        </div>
+        <button type="button" onclick="toggleMobileSidebar()" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+    </header>
+
+    <!-- Left Sidebar Navigation -->
+    <aside id="sidebar" class="hidden lg:flex lg:flex-col w-full lg:w-68 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 lg:min-h-screen lg:sticky lg:top-0 lg:h-screen shrink-0 z-30 no-print">
+        <!-- Brand -->
+        <div class="p-5 border-b border-slate-100 hidden lg:block">
+            <div class="flex items-center space-x-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center shadow-md shrink-0">
+                    <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600 block">Class Management Hub</span>
+                    <h1 id="sidebar-class-name" class="text-base font-black text-slate-900 truncate">八年三班 導師工作站</h1>
+                </div>
+            </div>
+            <div id="sidebar-class-motto" class="mt-3 text-xs text-slate-500 bg-teal-50/70 border border-teal-100 rounded-xl px-3 py-2 leading-relaxed">
+                「尊重、合作、自律、每天進步一點點」
+            </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="p-3 flex-1 overflow-y-auto space-y-1">
+            <div class="px-3 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">班級日常</div>
+            <button onclick="switchTab('overview')" id="tab-overview" class="nav-btn nav-active w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+                <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-500"></i>
+                <span>班級首頁與聯絡簿</span>
+            </button>
+            <button onclick="switchTab('schedule')" id="tab-schedule" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+                <i data-lucide="calendar-days" class="w-4 h-4 text-slate-500"></i>
+                <span>班級課表與公約</span>
+            </button>
+            <button onclick="switchTab('attendance')" id="tab-attendance" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+                <i data-lucide="clipboard-check" class="w-4 h-4 text-slate-500"></i>
+                <span>今日點名與值日輪值</span>
+            </button>
+
+            <div class="px-3 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">正向激勵與座位</div>
+            <button onclick="switchTab('points')" id="tab-points" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+                <i data-lucide="trophy" class="w-4 h-4 text-slate-500"></i>
+                <span>小組積分與加扣分</span>
+            </button>
+            <button onclick="switchTab('seating')" id="tab-seating" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+                <i data-lucide="armchair" class="w-4 h-4 text-slate-500"></i>
+                <span>智慧排座位表</span>
+            </button>
+
+            <div class="px-3 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">課堂與親師神隊友</div>
+            <button onclick="switchTab('toolkit')" id="tab-toolkit" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+                <i data-lucide="sparkles" class="w-4 h-4 text-slate-500"></i>
+                <span>課堂抽籤與計時工具</span>
+            </button>
+            <button onclick="switchTab('guidance')" id="tab-guidance" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+                <i data-lucide="heart-handshake" class="w-4 h-4 text-slate-500"></i>
+                <span>親師話術與輔導日誌</span>
+            </button>
+        </nav>
+
+        <!-- Bottom Data Backup & GitHub Pages Badge -->
+        <div class="p-3.5 border-t border-slate-100 bg-slate-50/70 space-y-2">
+            <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" onclick="exportBackupJSON()" class="px-2.5 py-2 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center space-x-1 transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-teal-600"></i>
+                    <span>備份資料</span>
+                </button>
+                <label class="px-2.5 py-2 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center space-x-1 cursor-pointer transition">
+                    <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-600"></i>
+                    <span>還原備份</span>
+                    <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                </label>
+            </div>
+            <button type="button" onclick="openClassSettingsModal()" class="w-full px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center space-x-1.5 transition">
+                <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                <span>班級資訊與名單設定</span>
+            </button>
+            <div class="text-[11px] text-slate-400 text-center pt-0.5 flex items-center justify-center space-x-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>本機自動存檔（GitHub Pages 就緒）</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl mx-auto w-full">
+
+        <!-- ================================================================
+             VIEW 1: 班級首頁與聯絡簿
+        ================================================================= -->
+        <section id="view-overview" class="view-panel fade-in space-y-6">
+            <!-- Hero Banner -->
+            <div class="bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 rounded-3xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                        <div class="inline-flex items-center space-x-2 bg-white/15 px-3 py-1 rounded-full text-xs font-semibold mb-3">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                            <span id="today-date-label">載入日期中...</span>
+                        </div>
+                        <h2 id="hero-class-title" class="text-2xl sm:text-3xl font-black tracking-tight">八年三班｜班級經營數位工作站</h2>
+                        <p id="hero-teacher-info" class="text-teal-100 text-sm sm:text-base mt-2">導師：陳老師｜本週班級目標：準時交齊作業、維持教室整潔與友善互助！</p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 gap-2.5 shrink-0">
+                        <div class="bg-white/12 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
+                            <div class="text-[11px] text-teal-100 font-semibold">全班人數</div>
+                            <div id="kpi-total-students" class="text-2xl font-black mt-0.5">0</div>
+                        </div>
+                        <div class="bg-white/12 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
+                            <div class="text-[11px] text-teal-100 font-semibold">今日出席率</div>
+                            <div id="kpi-attendance-rate" class="text-2xl font-black mt-0.5">100%</div>
+                        </div>
+                        <div class="bg-white/12 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
+                            <div class="text-[11px] text-teal-100 font-semibold">目前領先組別</div>
+                            <div id="kpi-top-group" class="text-base font-black text-amber-300 mt-1">--</div>
+                        </div>
+                        <div class="bg-white/12 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 text-center">
+                            <div class="text-[11px] text-teal-100 font-semibold">今日值日生</div>
+                            <div id="kpi-duty-today" class="text-sm font-black text-emerald-200 mt-1.5 truncate max-w-[110px]">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Grid: Announcements + Important Countdowns & Daily Contact Book -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left 7 Cols: Announcements & Event Countdowns -->
+                <div class="lg:col-span-7 space-y-6">
+                    <!-- Event Countdowns -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center space-x-2">
+                                <i data-lucide="hourglass" class="w-5 h-5 text-amber-600"></i>
+                                <span>班級重要行事倒數</span>
+                            </h3>
+                            <button onclick="openAddCountdownModal()" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-3 py-1.5 rounded-xl transition">
+                                + 新增倒數日
+                            </button>
+                        </div>
+                        <div id="countdowns-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Class Announcements -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center space-x-2">
+                                <i data-lucide="megaphone" class="w-5 h-5 text-teal-600"></i>
+                                <span>班級佈告欄</span>
+                            </h3>
+                            <button onclick="openAddAnnouncementModal()" class="text-xs bg-teal-600 hover:bg-teal-700 text-white font-bold px-3.5 py-1.5 rounded-xl shadow-2xs transition">
+                                + 發布公告
+                            </button>
+                        </div>
+                        <div id="announcements-list" class="space-y-3">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right 5 Cols: Daily Contact Book Generator (LINE Ready!) -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs sticky top-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center space-x-2">
+                                    <i data-lucide="notebook-pen" class="w-5 h-5 text-emerald-600"></i>
+                                    <span>每日聯絡簿快速產生器</span>
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">填寫後可一鍵複製成 LINE 班級／家長群組通知格式</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 mt-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">今日回家作業（每行一項）</label>
+                                <textarea id="cb-homework" rows="3" oninput="saveContactBook()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">明日考試／攜帶物品</label>
+                                <textarea id="cb-bring" rows="2" oninput="saveContactBook()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">導師溫馨叮嚀</label>
+                                <textarea id="cb-note" rows="2" oninput="saveContactBook()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                            </div>
+
+                            <div class="flex gap-2 pt-2">
+                                <button type="button" onclick="copyContactBookForLine()" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center space-x-1.5">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                    <span>一鍵複製 LINE 通知</span>
+                                </button>
+                                <button type="button" onclick="openBigBoardContactBook()" class="py-2.5 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl transition flex items-center space-x-1" title="大字投影模式">
+                                    <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                                    <span>大字投影</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: 班級課表與公約
+        ================================================================= -->
+        <section id="view-schedule" class="view-panel hidden fade-in space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
+                            <i data-lucide="calendar-days" class="w-5 h-5 text-teal-600"></i>
+                            <span>班級每週課表</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">點擊任意格子即可直接編輯科目與任課教師，修改後自動儲存</p>
+                    </div>
+                    <button onclick="window.print()" class="no-print px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center space-x-1.5 transition self-start">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>列印課表</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-center border-collapse text-xs sm:text-sm min-w-[640px]">
+                        <thead>
+                            <tr class="bg-teal-50 text-teal-900 border-b border-slate-200">
+                                <th class="p-3 font-extrabold w-24">節次 / 時間</th>
+                                <th class="p-3 font-extrabold">星期一</th>
+                                <th class="p-3 font-extrabold">星期二</th>
+                                <th class="p-3 font-extrabold">星期三</th>
+                                <th class="p-3 font-extrabold">星期四</th>
+                                <th class="p-3 font-extrabold">星期五</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schedule-tbody" class="divide-y divide-slate-100">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Class Rules & Positive Discipline Agreement -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
+                            <i data-lucide="scroll-text" class="w-5 h-5 text-amber-600"></i>
+                            <span>班級公約與正向管教守則</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">師生共同約定的班級文化，強調尊重、自律與合作</p>
+                    </div>
+                    <button onclick="openAddRuleModal()" class="no-print text-xs bg-teal-600 hover:bg-teal-700 text-white font-bold px-3.5 py-1.5 rounded-xl transition">
+                        + 新增公約
+                    </button>
+                </div>
+                <div id="class-rules-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <!-- Injected by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: 今日點名與值日輪值
+        ================================================================= -->
+        <section id="view-attendance" class="view-panel hidden fade-in space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Attendance Board -->
+                <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
+                                <i data-lucide="clipboard-check" class="w-5 h-5 text-teal-600"></i>
+                                <span>今日點名板</span>
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">點擊學生卡片循環切換：出席 → 遲到 → 事假 → 病假 → 公假</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="markAllPresent()" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl transition">
+                                全部設為出席
+                            </button>
+                            <button onclick="copyAttendanceReport()" class="px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition flex items-center space-x-1">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>複製點名回報</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Summary Strip -->
+                    <div id="attendance-summary" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4"></div>
+
+                    <!-- Student Attendance Cards -->
+                    <div id="attendance-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+                </div>
+
+                <!-- Duty Roster & Cleaning Schedule -->
+                <div class="lg:col-span-4 space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-base font-extrabold text-slate-900 flex items-center space-x-2">
+                                <i data-lucide="broom" class="w-5 h-5 text-amber-600"></i>
+                                <span>本週值日生輪值</span>
+                            </h3>
+                            <button onclick="rotateDutyRoster()" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-3 py-1.5 rounded-xl transition flex items-center space-x-1">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>輪替下一組</span>
+                            </button>
+                        </div>
+                        <div id="duty-current-card" class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 mb-4"></div>
+                        <div class="text-xs font-bold text-slate-500 mb-2">掃區與班務分工</div>
+                        <div id="cleaning-zones-list" class="space-y-2 text-xs"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: 小組積分與加扣分系統
+        ================================================================= -->
+        <section id="view-points" class="view-panel hidden fade-in space-y-6">
+            <!-- Group Leaderboard -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
+                            <i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i>
+                            <span>小組榮譽積分排行榜</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">正向激勵機制：即時記錄全班小組合作與個人優良表現</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="exportClassExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition flex items-center space-x-1.5">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>匯出表現 Excel</span>
+                        </button>
+                        <button onclick="confirmResetPoints()" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl transition">
+                            新週次歸零
+                        </button>
+                    </div>
+                </div>
+
+                <div id="group-leaderboard" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+            </div>
+
+            <!-- Quick Award Bar + Student Cards -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">學生個人加扣分面板</h3>
+                        <p class="text-xs text-slate-500">先點選下方「預設事由」，再直接點擊學生卡片即可 1 秒完成加扣分！</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <label class="text-xs font-bold text-slate-600">篩選組別：</label>
+                        <select id="points-group-filter" onchange="renderPointsView()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-50">
+                            <option value="all">全部組別</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Preset Reason Chips -->
+                <div id="point-reason-chips" class="flex flex-wrap gap-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 mb-5"></div>
+
+                <!-- Student Score Cards -->
+                <div id="student-points-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+            </div>
+
+            <!-- Recent Points Log -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                <h3 class="text-base font-extrabold text-slate-900 mb-3 flex items-center space-x-2">
+                    <i data-lucide="history" class="w-4 h-4 text-teal-600"></i>
+                    <span>最近加扣分紀錄</span>
+                </h3>
+                <div id="points-log-list" class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs sm:text-sm"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 5: 智慧排座位表
+        ================================================================= -->
+        <section id="view-seating" class="view-panel hidden fade-in space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 no-print">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
+                            <i data-lucide="armchair" class="w-5 h-5 text-teal-600"></i>
+                            <span>智慧互動座位表</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">點選兩個座位可互相交換；點鎖頭圖示可「鎖定座位」在隨機換位時保持不動</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-xs font-bold text-slate-600">每排人數：</label>
+                        <select id="seat-cols-select" onchange="changeSeatColumns(this.value)" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-slate-50">
+                            <option value="4">4 排</option>
+                            <option value="5">5 排</option>
+                            <option value="6">6 排</option>
+                        </select>
+                        <button onclick="togglePodiumPosition()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                            切換導師視角／學生視角
+                        </button>
+                        <button onclick="shuffleSeatingChart()" class="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-2xs transition flex items-center space-x-1.5">
+                            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                            <span>一鍵隨機換座位</span>
+                        </button>
+                        <button onclick="window.print()" class="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition flex items-center space-x-1">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                            <span>列印座位表</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="seating-container" class="space-y-4"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 6: 課堂互動小工具箱（抽籤、計時器、音量提示燈）
+        ================================================================= -->
+        <section id="view-toolkit" class="view-panel hidden fade-in space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Random Picker -->
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
+                                <i data-lucide="dices" class="w-5 h-5 text-teal-600"></i>
+                                <span>公平隨機點名器</span>
+                            </h2>
+                            <div class="flex items-center space-x-2 text-xs">
+                                <label class="inline-flex items-center space-x-1.5 cursor-pointer font-semibold text-slate-600">
+                                    <input type="checkbox" id="picker-no-repeat" checked class="rounded text-teal-600">
+                                    <span>不重複抽取</span>
+                                </label>
+                                <button onclick="resetPickerPool()" class="text-teal-700 hover:underline font-bold">重設名單</button>
+                            </div>
+                        </div>
+
+                        <div id="picker-display" class="my-5 py-10 px-6 rounded-2xl bg-gradient-to-br from-teal-50 via-emerald-50 to-amber-50 border-2 border-teal-200 text-center">
+                            <div id="picker-sub" class="text-xs font-bold text-teal-700 mb-1">點擊下方按鈕開始抽籤</div>
+                            <div id="picker-result" class="text-4xl sm:text-5xl font-black text-slate-900 tracking-wide">準備就緒</div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="spinRandomStudent()" class="py-3.5 px-4 bg-teal-600 hover:bg-teal-700 text-white text-sm font-extrabold rounded-2xl shadow-sm transition flex items-center justify-center space-x-2">
+                                <i data-lucide="user-round-search" class="w-4 h-4"></i>
+                                <span>隨機抽同學</span>
+                            </button>
+                            <button type="button" onclick="spinRandomGroup()" class="py-3.5 px-4 bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold rounded-2xl shadow-sm transition flex items-center justify-center space-x-2">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                                <span>隨機抽組別</span>
+                            </button>
+                        </div>
+                        <div id="picker-history" class="text-xs text-slate-500 bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-200">
+                            尚未抽籤（剩餘可抽人數：<span id="picker-remaining-count">0</span> 人）
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Classroom Timer -->
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
+                                <i data-lucide="timer" class="w-5 h-5 text-amber-600"></i>
+                                <span>課堂分組計時器</span>
+                            </h2>
+                            <span class="text-xs font-semibold text-slate-400">倒數結束自動響鈴</span>
+                        </div>
+
+                        <div class="my-5 py-8 px-6 rounded-2xl bg-slate-900 text-white text-center relative overflow-hidden">
+                            <div id="timer-status-text" class="text-xs font-bold text-teal-300 uppercase tracking-widest mb-1">READY</div>
+                            <div id="timer-display" class="text-6xl font-black font-mono tracking-wider">05:00</div>
+                            <div class="w-full bg-slate-700 h-2 rounded-full mt-5 overflow-hidden">
+                                <div id="timer-progress-bar" class="bg-teal-400 h-2 rounded-full transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Presets -->
+                        <div class="flex flex-wrap gap-2 justify-center mb-4">
+                            <button onclick="setTimerMinutes(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-xs font-bold transition">1 分鐘</button>
+                            <button onclick="setTimerMinutes(3)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-xs font-bold transition">3 分鐘</button>
+                            <button onclick="setTimerMinutes(5)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-xs font-bold transition">5 分鐘</button>
+                            <button onclick="setTimerMinutes(10)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-xs font-bold transition">10 分鐘</button>
+                            <button onclick="setTimerMinutes(15)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-xs font-bold transition">15 分鐘</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button onclick="startTimer()" class="py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold rounded-2xl transition">開始</button>
+                        <button onclick="pauseTimer()" class="py-3 bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold rounded-2xl transition">暫停</button>
+                        <button onclick="resetTimer()" class="py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold rounded-2xl transition">重設</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Classroom Noise / Mode Traffic Light -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
+                            <i data-lucide="traffic-cone" class="w-5 h-5 text-rose-500"></i>
+                            <span>教室音量與活動狀態提示燈（教室投影專用）</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">點選下方三種模式，讓全班學生一眼知道目前的課堂規範</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button onclick="setTrafficLight('green')" id="light-green" class="p-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-left transition">
+                        <div class="flex items-center space-x-3 mb-2">
+                            <span class="w-6 h-6 rounded-full bg-emerald-500 shadow-sm shrink-0"></span>
+                            <span class="text-lg font-black text-emerald-900">綠燈：自由討論時間</span>
+                        </div>
+                        <p class="text-xs text-emerald-800 leading-relaxed">歡迎小組成員積極交換意見、互相協助，請留意不影響鄰組。</p>
+                    </button>
+                    <button onclick="setTrafficLight('amber')" id="light-amber" class="p-5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left opacity-70 hover:opacity-100 transition">
+                        <div class="flex items-center space-x-3 mb-2">
+                            <span class="w-6 h-6 rounded-full bg-amber-400 shadow-sm shrink-0"></span>
+                            <span class="text-lg font-black text-amber-900">黃燈：輕聲細語模式</span>
+                        </div>
+                        <p class="text-xs text-amber-800 leading-relaxed">僅限與同桌低聲討論（20 公分音量），準備收心回到座位。</p>
+                    </button>
+                    <button onclick="setTrafficLight('red')" id="light-red" class="p-5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left opacity-70 hover:opacity-100 transition">
+                        <div class="flex items-center space-x-3 mb-2">
+                            <span class="w-6 h-6 rounded-full bg-rose-500 shadow-sm shrink-0"></span>
+                            <span class="text-lg font-black text-rose-900">紅燈：專心安靜時間</span>
+                        </div>
+                        <p class="text-xs text-rose-800 leading-relaxed">請保持安靜，專心聆聽講解、獨立閱讀或完成隨堂練習。</p>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 7: 親師溝通話術庫與導師輔導日誌
+        ================================================================= -->
+        <section id="view-guidance" class="view-panel hidden fade-in space-y-6">
+            <!-- Positive Parent-Teacher Templates -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                <div class="mb-4">
+                    <h2 class="text-xl font-extrabold text-slate-900 flex items-center space-x-2">
+                        <i data-lucide="message-square-heart" class="w-5 h-5 text-teal-600"></i>
+                        <span>親師正向溝通話術範本庫</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">採用「先肯定優點 → 客觀描述現象 → 邀請合作解決」三明治溝通法，一鍵複製即可修改寄給家長</p>
+                </div>
+                <div id="parent-templates-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Teacher Observation & Counseling Notes -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
+                            <i data-lucide="book-heart" class="w-5 h-5 text-amber-600"></i>
+                            <span>導師觀察與輔導日誌</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">記錄學生閃光點、學習狀況與親師聯繫紀錄（僅存於您個人電腦瀏覽器）</p>
+                    </div>
+                    <select id="guidance-student-filter" onchange="renderGuidanceView()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-50">
+                        <option value="all">檢視全部學生</option>
+                    </select>
+                </div>
+
+                <!-- Add Note Form -->
+                <form onsubmit="addGuidanceNote(event)" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-3 mb-5">
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">選擇學生</label>
+                        <select id="guidance-student-select" required class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-bold"></select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">紀錄類型</label>
+                        <select id="guidance-type-select" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-bold">
+                            <option value="praise">亮點讚美</option>
+                            <option value="learning">學習觀察</option>
+                            <option value="parent">親師聯繫</option>
+                            <option value="care">情緒關懷</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-6">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">觀察與輔導內容</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="guidance-content-input" required placeholder="例如：今天主動協助同學整理考卷，已於聯絡簿讚美" class="flex-1 border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <button type="submit" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shrink-0 transition">新增紀錄</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="guidance-notes-list" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. Default Data & LocalStorage Persistence (GitHub Pages Friendly)
+        // =========================================================================
+        const STORAGE_KEY = 'class_management_hub_v1';
+
+        const DEFAULT_DATA = {
+            classInfo: {
+                name: '八年三班',
+                teacher: '陳老師',
+                motto: '「尊重、合作、自律、每天進步一點點」',
+                weeklyGoal: '準時交齊作業、維持教室整潔與友善互助！'
+            },
+            students: [
+                { id: '1', seat: '01', name: '陳慈怡', group: 1, points: 5 },
+                { id: '2', seat: '02', name: '王芊文', group: 1, points: 4 },
+                { id: '3', seat: '03', name: '陳姵綺', group: 1, points: 6 },
+                { id: '4', seat: '04', name: '方金雅', group: 1, points: 5 },
+                { id: '5', seat: '05', name: '林宥辰', group: 2, points: 3 },
+                { id: '6', seat: '06', name: '張家豪', group: 2, points: 4 },
+                { id: '7', seat: '07', name: '黃語晴', group: 2, points: 5 },
+                { id: '8', seat: '08', name: '周柏宇', group: 2, points: 2 },
+                { id: '9', seat: '09', name: '李品萱', group: 3, points: 6 },
+                { id: '10', seat: '10', name: '吳承翰', group: 3, points: 3 },
+                { id: '11', seat: '11', name: '蔡佳穎', group: 3, points: 4 },
+                { id: '12', seat: '12', name: '鄭宇軒', group: 3, points: 5 },
+                { id: '13', seat: '13', name: '許芷寧', group: 4, points: 5 },
+                { id: '14', seat: '14', name: '楊宗翰', group: 4, points: 4 },
+                { id: '15', seat: '15', name: '劉書含', group: 4, points: 3 },
+                { id: '16', seat: '16', name: '郭冠廷', group: 4, points: 4 }
+            ],
+            announcements: [
+                {
+                    id: 'a1',
+                    title: '第二次段考考程與複習進度公告',
+                    tag: '重要考試',
+                    pinned: true,
+                    date: new Date().toISOString().slice(0, 10),
+                    content: '請同學提早規劃各科複習進度，本週五早自習將進行數學與英文重點整理，歡迎多加利用下課時間發問。'
+                },
+                {
+                    id: 'a2',
+                    title: '班際閱讀心得分享活動開始報名',
+                    tag: '班級活動',
+                    pinned: false,
+                    date: new Date().toISOString().slice(0, 10),
+                    content: '凡於月底前完成一本課外好書閱讀並寫下 200 字心得者，個人與所屬小組皆可獲得榮譽積分 +3 分！'
+                }
+            ],
+            countdowns: [
+                { id: 'c1', title: '第二次段考', date: offsetDateStr(14), color: 'rose' },
+                { id: 'c2', title: '班際大隊接力', date: offsetDateStr(25), color: 'teal' },
+                { id: 'c3', title: '校外教學日', date: offsetDateStr(40), color: 'amber' }
+            ],
+            contactBook: {
+                homework: '1. 國文習作第 7 課完成\n2. 數學講義 P.42–44 練習題\n3. 閱讀課外讀物 20 分鐘',
+                bring: '明天有美術課請記得帶水彩用具、週五考英文 L5 單字',
+                note: '近期早晚溫差大，請提醒孩子多帶一件薄外套，並保持充足睡眠。'
+            },
+            schedule: [
+                ['國文', '英文', '數學', '自然', '國文'],
+                ['數學', '國文', '英文', '數學', '社會'],
+                ['英文', '社會', '自然', '國文', '英文'],
+                ['自然', '數學', '輔導', '英文', '數學'],
+                ['體育', '音樂', '國文', '美術', '班會'],
+                ['資訊', '童軍', '社會', '體育', '社團'],
+                ['綜合', '自然', '自主學習', '生活科技', '週會']
+            ],
+            rules: [
+                { id: 'r1', category: '學習態度', title: '專心傾聽與勇於提問', desc: '同學發言時保持尊重、不插嘴；遇到不懂的地方主動舉手發問。' },
+                { id: 'r2', category: '品格合作', title: '說好話、多鼓勵、不嘲笑', desc: '小組合作分工明確，互相提醒與支援，打造安全溫暖的教室氣氛。' },
+                { id: 'r3', category: '時間自律', title: '準時進教室與按時交作業', desc: '鐘響前回到座位準備課本，每日早自習前完成各項作業繳交。' },
+                { id: 'r4', category: '環境整潔', title: '個人座位清空、掃區確實', desc: '放學前將桌面淨空、椅子靠攏，共同愛護整潔明亮的學習空間。' }
+            ],
+            attendance: {}, // { studentId: 'present' | 'late' | 'personal' | 'sick' | 'official' }
+            dutyOffset: 0,
+            cleaningZones: [
+                { zone: '黑板與講台整理', desc: '每節下課擦黑板、整理板擦與粉筆' },
+                { zone: '教室地面與走廊', desc: '早自習與放學前清掃並擺齊課桌椅' },
+                { zone: '資源回收與垃圾分類', desc: '確實分類紙類、寶特瓶與一般垃圾' },
+                { zone: '門窗關閉與節能檢查', desc: '放學確認關閉電燈、電扇、冷氣與門窗' }
+            ],
+            seating: {
+                cols: 4,
+                order: [], // array of student ids
+                locked: {}, // { index: true }
+                podiumTop: true
+            },
+            pointsLog: [],
+            guidanceNotes: [
+                {
+                    id: 'g1',
+                    studentId: '1',
+                    type: 'praise',
+                    date: new Date().toISOString().slice(0, 10),
+                    content: '主動協助同組同學複習數學題目，態度非常有耐心，值得公開表揚。'
+                }
+            ]
+        };
+
+        const PERIOD_TIMES = [
+            '第一節\n08:15-09:00',
+            '第二節\n09:10-09:55',
+            '第三節\n10:10-10:55',
+            '第四節\n11:05-11:50',
+            '第五節\n13:15-14:00',
+            '第六節\n14:10-14:55',
+            '第七節\n15:10-15:55'
+        ];
+
+        const POINT_PRESETS = [
+            { label: '+1 積極發言', delta: 1, cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+            { label: '+2 熱心助人', delta: 2, cls: 'bg-teal-50 text-teal-800 border-teal-200' },
+            { label: '+2 作業優良', delta: 2, cls: 'bg-blue-50 text-blue-800 border-blue-200' },
+            { label: '+1 整潔確實', delta: 1, cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+            { label: '+3 團隊合作楷模', delta: 3, cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+            { label: '-1 提醒改善', delta: -1, cls: 'bg-rose-50 text-rose-700 border-rose-200' }
+        ];
+
+        const PARENT_TEMPLATES = [
+            {
+                title: '稱讚孩子進步（正向回饋）',
+                tag: '正向肯定',
+                text: '家長您好！跟您分享一個好消息：○○最近在課堂上非常專心，今天也主動舉手分享想法、熱心協助同學，進步非常明顯！老師已在班上給予表揚，也歡迎您回家多給孩子一個大大的鼓勵！'
+            },
+            {
+                title: '溫和提醒作業繳交狀況',
+                tag: '學習關懷',
+                text: '家長您好，○○平常在班上與同學相處融洽，很討人喜歡。不過老師注意到這兩天○○的【科目】作業稍微趕不及完成，擔心進度累積造成壓力。不知道最近家中作息是否有什麼需要老師協助的地方？我們一起陪孩子慢慢調整節奏！'
+            },
+            {
+                title: '同儕摩擦與情緒關懷',
+                tag: '人際輔導',
+                text: '家長您好，今天下課時○○與同學在討論事情時有一點意見分歧，雙方情緒較激動。老師已先陪兩位孩子冷靜下來、互相傾聽想法並達成和解。○○很願意溝通也很懂事，回家若孩子有提起，歡迎多聽聽他的感受並給予肯定，謝謝您的配合！'
+            },
+            {
+                title: '段考前溫馨鼓勵通知',
+                tag: '考試提醒',
+                text: '親愛的家長您好！距離段考只剩下幾天，班上同學這段時間都很努力複習。請協助提醒孩子考前保持規律睡眠與均衡飲食，不需要過度熬夜，只要把基本觀念複習紮實，就能安心發揮平時實力！一起為孩子加油！'
+            }
+        ];
+
+        function offsetDateStr(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return d.toISOString().slice(0, 10);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_DATA);
+                const parsed = JSON.parse(raw);
+                return {
+                    ...structuredClone(DEFAULT_DATA),
+                    ...parsed,
+                    classInfo: { ...DEFAULT_DATA.classInfo, ...(parsed.classInfo || {}) },
+                    contactBook: { ...DEFAULT_DATA.contactBook, ...(parsed.contactBook || {}) },
+                    seating: { ...DEFAULT_DATA.seating, ...(parsed.seating || {}) }
+                };
+            } catch {
+                return structuredClone(DEFAULT_DATA);
+            }
+        }
+
+        let appData = loadData();
+        let selectedPointPreset = POINT_PRESETS[0];
+        let selectedSeatIdx = null;
+        let pickerRemainingIds = [];
+        let pickerHistory = [];
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                console.error('Save error:', e);
+            }
+        }
+
+        function ensureSeatingOrder() {
+            const validIds = new Set(appData.students.map(s => s.id));
+            let order = (appData.seating.order || []).filter(id => validIds.has(id));
+            appData.students.forEach(s => {
+                if (!order.includes(s.id)) order.push(s.id);
+            });
+            appData.seating.order = order;
+        }
+
+        // =========================================================================
+        // 2. UI Helpers: Navigation, Modal, Toast, Sound
+        // =========================================================================
+        window.switchTab = function(tabId) {
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`view-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('nav-active'));
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if (activeBtn) activeBtn.classList.add('nav-active');
+
+            // Hide mobile drawer after pick
+            const sb = document.getElementById('sidebar');
+            if (window.innerWidth < 1024) {
+                sb.classList.add('hidden');
+            }
+
+            if (tabId === 'seating') renderSeatingChart();
+            if (tabId === 'points') renderPointsView();
+            if (tabId === 'attendance') renderAttendanceView();
+            if (tabId === 'schedule') renderScheduleView();
+            if (tabId === 'guidance') renderGuidanceView();
+            if (tabId === 'overview') renderOverview();
+            if (window.lucide) window.lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.toggleMobileSidebar = function() {
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('hidden');
+            sb.classList.toggle('flex');
+            sb.classList.toggle('flex-col');
+        };
+
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const cls = {
+                success: 'bg-teal-700 text-white',
+                info: 'bg-slate-800 text-white',
+                warn: 'bg-amber-600 text-white',
+                error: 'bg-rose-600 text-white'
+            }[type] || 'bg-slate-800 text-white';
+            el.className = `${cls} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold pointer-events-auto fade-in`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s';
+                setTimeout(() => el.remove(), 260);
+            }, 3000);
+        }
+
+        function openModal({ title, bodyHtml, footerHtml = '' }) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = bodyHtml;
+            document.getElementById('modal-footer').innerHTML = footerHtml || `
+                <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl">關閉</button>
+            `;
+            const m = document.getElementById('app-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        window.closeModal = function() {
+            const m = document.getElementById('app-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        function playBeep(freq = 660, duration = 0.14) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch {}
+        }
+
+        // =========================================================================
+        // 3. Overview, Announcements, Countdowns, Contact Book
+        // =========================================================================
+        function renderGlobalHeader() {
+            const info = appData.classInfo;
+            document.getElementById('sidebar-class-name').textContent = `${info.name} 導師工作站`;
+            document.getElementById('mobile-class-name').textContent = `${info.name} 導師工作站`;
+            document.getElementById('sidebar-class-motto').textContent = info.motto;
+            document.getElementById('hero-class-title').textContent = `${info.name}｜班級經營數位工作站`;
+            document.getElementById('hero-teacher-info').textContent = `導師：${info.teacher}｜本週目標：${info.weeklyGoal}`;
+
+            const now = new Date();
+            const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+            document.getElementById('today-date-label').textContent =
+                `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日（星期${weekdays[now.getDay()]}）`;
+        }
+
+        function getGroupStats() {
+            const map = {};
+            appData.students.forEach(s => {
+                const g = Number(s.group) || 1;
+                if (!map[g]) map[g] = { group: g, points: 0, count: 0 };
+                map[g].points += Number(s.points) || 0;
+                map[g].count += 1;
+            });
+            return Object.values(map).sort((a, b) => b.points - a.points || a.group - b.group);
+        }
+
+        function renderOverview() {
+            renderGlobalHeader();
+
+            // KPIs
+            const total = appData.students.length;
+            document.getElementById('kpi-total-students').textContent = `${total} 人`;
+
+            let presentCount = 0;
+            appData.students.forEach(s => {
+                const st = appData.attendance[s.id] || 'present';
+                if (st === 'present' || st === 'late' || st === 'official') presentCount++;
+            });
+            const rate = total > 0 ? Math.round((presentCount / total) * 100) : 100;
+            document.getElementById('kpi-attendance-rate').textContent = `${rate}%`;
+
+            const groups = getGroupStats();
+            document.getElementById('kpi-top-group').textContent = groups.length > 0 ? `第 ${groups[0].group} 組 (${groups[0].points}分)` : '--';
+
+            const dutyStudents = getCurrentDutyStudents();
+            document.getElementById('kpi-duty-today').textContent = dutyStudents.map(s => s.name).join('、') || '--';
+
+            // Countdowns
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const cg = document.getElementById('countdowns-grid');
+            if (appData.countdowns.length === 0) {
+                cg.innerHTML = `<div class="col-span-3 text-center py-6 text-xs text-slate-400">尚未設定行事倒數，點擊右上角新增</div>`;
+            } else {
+                cg.innerHTML = appData.countdowns.map(c => {
+                    const target = new Date(c.date + 'T00:00:00');
+                    const diff = Math.ceil((target - today) / 86400000);
+                    const label = diff > 0 ? `剩 ${diff} 天` : (diff === 0 ? '就是今天！' : `已過 ${Math.abs(diff)} 天`);
+                    const styles = {
+                        rose: 'bg-rose-50 border-rose-200 text-rose-800',
+                        teal: 'bg-teal-50 border-teal-200 text-teal-800',
+                        amber: 'bg-amber-50 border-amber-200 text-amber-800'
+                    }[c.color] || 'bg-slate-50 border-slate-200 text-slate-800';
+                    return `
+                        <div class="p-3.5 rounded-2xl border ${styles} relative group">
+                            <button onclick="deleteCountdown('${c.id}')" class="opacity-0 group-hover:opacity-100 absolute top-2 right-2 text-xs text-slate-400 hover:text-rose-600 transition" title="刪除">✕</button>
+                            <div class="text-xs font-bold opacity-80">${escapeHtml(c.title)}</div>
+                            <div class="text-2xl font-black mt-1">${label}</div>
+                            <div class="text-[11px] opacity-70 mt-1 font-mono">${escapeHtml(c.date)}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Announcements
+            const al = document.getElementById('announcements-list');
+            const sortedAnn = [...appData.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+            if (sortedAnn.length === 0) {
+                al.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">目前尚無班級公告</div>`;
+            } else {
+                al.innerHTML = sortedAnn.map(a => `
+                    <div class="p-4 rounded-2xl border ${a.pinned ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200 bg-slate-50/50'}">
+                        <div class="flex items-start justify-between gap-2 mb-1.5">
+                            <div class="flex items-center flex-wrap gap-1.5">
+                                ${a.pinned ? '<span class="px-2 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-bold">置頂</span>' : ''}
+                                <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 text-[11px] font-bold">${escapeHtml(a.tag)}</span>
+                                <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(a.title)}</h4>
+                            </div>
+                            <div class="flex items-center space-x-2 shrink-0">
+                                <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(a.date)}</span>
+                                <button onclick="deleteAnnouncement('${a.id}')" class="text-xs text-slate-400 hover:text-rose-600">刪除</button>
+                            </div>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(a.content)}</p>
+                    </div>
+                `).join('');
+            }
+
+            // Contact book inputs
+            document.getElementById('cb-homework').value = appData.contactBook.homework || '';
+            document.getElementById('cb-bring').value = appData.contactBook.bring || '';
+            document.getElementById('cb-note').value = appData.contactBook.note || '';
+        }
+
+        window.saveContactBook = function() {
+            appData.contactBook.homework = document.getElementById('cb-homework').value;
+            appData.contactBook.bring = document.getElementById('cb-bring').value;
+            appData.contactBook.note = document.getElementById('cb-note').value;
+            saveData();
+        };
+
+        window.copyContactBookForLine = function() {
+            saveContactBook();
+            const now = new Date();
+            const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+            const text = [
+                `【${appData.classInfo.name} ${dateStr} 聯絡簿通知】`,
+                '',
+                '📚 今日回家作業：',
+                appData.contactBook.homework || '（無）',
+                '',
+                '🎒 明日考試／攜帶物品：',
+                appData.contactBook.bring || '（無）',
+                '',
+                '💛 導師溫馨叮嚀：',
+                appData.contactBook.note || '祝孩子平安順心！',
+                `—— ${appData.classInfo.teacher}`
+            ].join('\n');
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('已複製 LINE 家長群組通知格式！直接貼上即可發送', 'success');
+            }).catch(() => {
+                openModal({
+                    title: '聯絡簿文字內容（請手動複製）',
+                    bodyHtml: `<textarea rows="10" class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono">${escapeHtml(text)}</textarea>`
+                });
+            });
+        };
+
+        window.openBigBoardContactBook = function() {
+            saveContactBook();
+            openModal({
+                title: `📋 ${appData.classInfo.name} 今日聯絡簿（大字投影模式）`,
+                bodyHtml: `
+                    <div class="space-y-4">
+                        <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200">
+                            <div class="text-xs font-bold text-teal-700 mb-1">今日回家作業</div>
+                            <div class="text-lg font-extrabold text-slate-900 whitespace-pre-line leading-relaxed">${escapeHtml(appData.contactBook.homework)}</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                            <div class="text-xs font-bold text-amber-800 mb-1">明日攜帶與考試提醒</div>
+                            <div class="text-base font-bold text-slate-900 whitespace-pre-line leading-relaxed">${escapeHtml(appData.contactBook.bring)}</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="text-xs font-bold text-slate-500 mb-1">導師叮嚀</div>
+                            <div class="text-sm font-medium text-slate-700 whitespace-pre-line">${escapeHtml(appData.contactBook.note)}</div>
+                        </div>
+                    </div>
+                `
+            });
+        };
+
+        window.openAddAnnouncementModal = function() {
+            openModal({
+                title: '發布新班級公告',
+                bodyHtml: `
+                    <form id="add-ann-form" onsubmit="submitAnnouncement(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">公告標題</label>
+                            <input type="text" id="ann-title" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">分類標籤</label>
+                                <select id="ann-tag" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                                    <option>重要考試</option>
+                                    <option>班級活動</option>
+                                    <option>作業提醒</option>
+                                    <option>生活常規</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end pb-2">
+                                <label class="inline-flex items-center space-x-2 text-xs font-bold text-slate-700 cursor-pointer">
+                                    <input type="checkbox" id="ann-pinned" class="rounded text-teal-600">
+                                    <span>置頂此公告</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">公告內容</label>
+                            <textarea id="ann-content" rows="4" required class="w-full border border-slate-300 rounded-xl p-3 text-sm"></textarea>
+                        </div>
+                    </form>
+                `,
+                footerHtml: `
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">取消</button>
+                    <button type="submit" form="add-ann-form" class="px-5 py-2 bg-teal-600 text-white text-xs font-bold rounded-xl">確認發布</button>
+                `
+            });
+        };
+
+        window.submitAnnouncement = function(e) {
+            e.preventDefault();
+            appData.announcements.unshift({
+                id: 'a' + Date.now(),
+                title: document.getElementById('ann-title').value.trim(),
+                tag: document.getElementById('ann-tag').value,
+                pinned: document.getElementById('ann-pinned').checked,
+                date: new Date().toISOString().slice(0, 10),
+                content: document.getElementById('ann-content').value.trim()
+            });
+            saveData();
+            closeModal();
+            renderOverview();
+            showToast('已發布班級公告！');
+        };
+
+        window.deleteAnnouncement = function(id) {
+            appData.announcements = appData.announcements.filter(a => a.id !== id);
+            saveData();
+            renderOverview();
+            showToast('已刪除該則公告', 'info');
+        };
+
+        window.openAddCountdownModal = function() {
+            openModal({
+                title: '新增重要行事倒數',
+                bodyHtml: `
+                    <form id="add-cd-form" onsubmit="submitCountdown(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">活動名稱</label>
+                            <input type="text" id="cd-title" required placeholder="例如：期末考、家長日" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">日期</label>
+                                <input type="date" id="cd-date" required value="${offsetDateStr(10)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">卡片顏色</label>
+                                <select id="cd-color" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                                    <option value="rose">提醒紅（考試）</option>
+                                    <option value="teal">活力綠（活動）</option>
+                                    <option value="amber">溫暖橘（行事）</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                `,
+                footerHtml: `
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">取消</button>
+                    <button type="submit" form="add-cd-form" class="px-5 py-2 bg-amber-500 text-white text-xs font-bold rounded-xl">新增倒數</button>
+                `
+            });
+        };
+
+        window.submitCountdown = function(e) {
+            e.preventDefault();
+            appData.countdowns.push({
+                id: 'c' + Date.now(),
+                title: document.getElementById('cd-title').value.trim(),
+                date: document.getElementById('cd-date').value,
+                color: document.getElementById('cd-color').value
+            });
+            saveData();
+            closeModal();
+            renderOverview();
+            showToast('已新增重要倒數日！');
+        };
+
+        window.deleteCountdown = function(id) {
+            appData.countdowns = appData.countdowns.filter(c => c.id !== id);
+            saveData();
+            renderOverview();
+        };
+
+        // =========================================================================
+        // 4. Schedule & Class Rules
+        // =========================================================================
+        function renderScheduleView() {
+            const tbody = document.getElementById('schedule-tbody');
+            tbody.innerHTML = appData.schedule.map((row, rIdx) => `
+                <tr class="hover:bg-slate-50/70">
+                    <td class="p-2.5 bg-slate-50 border-r border-slate-200 text-[11px] font-bold text-slate-600 whitespace-pre-line">${PERIOD_TIMES[rIdx] || `第${rIdx + 1}節`}</td>
+                    ${row.map((subject, cIdx) => `
+                        <td class="p-2 border-r border-slate-100 last:border-r-0">
+                            <button type="button" onclick="editScheduleCell(${rIdx}, ${cIdx})" class="w-full py-2.5 px-2 rounded-xl hover:bg-teal-50 hover:text-teal-800 font-bold text-slate-800 transition">
+                                ${escapeHtml(subject || '—')}
+                            </button>
+                        </td>
+                    `).join('')}
+                </tr>
+            `).join('');
+
+            const rulesGrid = document.getElementById('class-rules-grid');
+            rulesGrid.innerHTML = appData.rules.map((r, idx) => `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex items-start justify-between gap-3">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 text-[11px] font-bold mb-1.5">${escapeHtml(r.category)}</span>
+                        <h4 class="text-sm font-extrabold text-slate-900">${idx + 1}. ${escapeHtml(r.title)}</h4>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(r.desc)}</p>
+                    </div>
+                    <button onclick="deleteRule('${r.id}')" class="no-print text-xs text-slate-400 hover:text-rose-600 shrink-0">刪除</button>
+                </div>
+            `).join('');
+        }
+
+        window.editScheduleCell = function(rIdx, cIdx) {
+            const days = ['星期一', '星期二', '星期三', '星期四', '星期五'];
+            const current = appData.schedule[rIdx][cIdx] || '';
+            openModal({
+                title: `編輯課表：${days[cIdx]} 第 ${rIdx + 1} 節`,
+                bodyHtml: `
+                    <form id="edit-cell-form" onsubmit="saveScheduleCell(event, ${rIdx}, ${cIdx})" class="space-y-3">
+                        <label class="block text-xs font-bold text-slate-700">科目／任課教師</label>
+                        <input type="text" id="cell-subject-input" value="${escapeHtml(current)}" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </form>
+                `,
+                footerHtml: `
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">取消</button>
+                    <button type="submit" form="edit-cell-form" class="px-5 py-2 bg-teal-600 text-white text-xs font-bold rounded-xl">儲存修改</button>
+                `
+            });
+            setTimeout(() => document.getElementById('cell-subject-input')?.focus(), 50);
+        };
+
+        window.saveScheduleCell = function(e, rIdx, cIdx) {
+            e.preventDefault();
+            appData.schedule[rIdx][cIdx] = document.getElementById('cell-subject-input').value.trim();
+            saveData();
+            closeModal();
+            renderScheduleView();
+            showToast('課表已更新！');
+        };
+
+        window.openAddRuleModal = function() {
+            openModal({
+                title: '新增班級公約',
+                bodyHtml: `
+                    <form id="add-rule-form" onsubmit="submitRule(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">類別</label>
+                            <input type="text" id="rule-cat" value="學習態度" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">公約標題</label>
+                            <input type="text" id="rule-title" required placeholder="例如：誠實守信、勇於負責" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">具體說明</label>
+                            <textarea id="rule-desc" rows="3" required class="w-full border border-slate-300 rounded-xl p-3 text-sm"></textarea>
+                        </div>
+                    </form>
+                `,
+                footerHtml: `
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">取消</button>
+                    <button type="submit" form="add-rule-form" class="px-5 py-2 bg-teal-600 text-white text-xs font-bold rounded-xl">新增</button>
+                `
+            });
+        };
+
+        window.submitRule = function(e) {
+            e.preventDefault();
+            appData.rules.push({
+                id: 'r' + Date.now(),
+                category: document.getElementById('rule-cat').value.trim(),
+                title: document.getElementById('rule-title').value.trim(),
+                desc: document.getElementById('rule-desc').value.trim()
+            });
+            saveData();
+            closeModal();
+            renderScheduleView();
+            showToast('已新增班級公約！');
+        };
+
+        window.deleteRule = function(id) {
+            appData.rules = appData.rules.filter(r => r.id !== id);
+            saveData();
+            renderScheduleView();
+        };
+
+        // =========================================================================
+        // 5. Attendance & Duty Roster
+        // =========================================================================
+        const ATT_STATES = [
+            { key: 'present', label: '出席', badge: 'bg-emerald-100 text-emerald-800', card: 'bg-white border-emerald-200 hover:border-emerald-400' },
+            { key: 'late', label: '遲到', badge: 'bg-amber-100 text-amber-800', card: 'bg-amber-50 border-amber-300' },
+            { key: 'personal', label: '事假', badge: 'bg-blue-100 text-blue-800', card: 'bg-blue-50 border-blue-300' },
+            { key: 'sick', label: '病假', badge: 'bg-rose-100 text-rose-800', card: 'bg-rose-50 border-rose-300' },
+            { key: 'official', label: '公假', badge: 'bg-indigo-100 text-indigo-800', card: 'bg-indigo-50 border-indigo-300' }
+        ];
+
+        function getCurrentDutyStudents() {
+            const list = appData.students;
+            if (list.length === 0) return [];
+            const start = ((appData.dutyOffset || 0) * 2) % list.length;
+            const res = [list[start]];
+            if (list.length > 1) res.push(list[(start + 1) % list.length]);
+            return res;
+        }
+
+        function renderAttendanceView() {
+            const counts = { present: 0, late: 0, personal: 0, sick: 0, official: 0 };
+            appData.students.forEach(s => {
+                const st = appData.attendance[s.id] || 'present';
+                counts[st] = (counts[st] || 0) + 1;
+            });
+
+            document.getElementById('attendance-summary').innerHTML = ATT_STATES.map(st => `
+                <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-center">
+                    <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold ${st.badge}">${st.label}</span>
+                    <div class="text-xl font-black text-slate-900 mt-1">${counts[st.key]} 人</div>
+                </div>
+            `).join('');
+
+            document.getElementById('attendance-grid').innerHTML = appData.students.map(s => {
+                const stKey = appData.attendance[s.id] || 'present';
+                const meta = ATT_STATES.find(x => x.key === stKey) || ATT_STATES[0];
+                return `
+                    <button type="button" onclick="cycleAttendance('${s.id}')" class="p-3 rounded-xl border text-left transition ${meta.card}">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-bold text-slate-400">${escapeHtml(s.seat)} 號</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.badge}">${meta.label}</span>
+                        </div>
+                        <div class="text-sm font-extrabold text-slate-900">${escapeHtml(s.name)}</div>
+                    </button>
+                `;
+            }).join('');
+
+            // Duty Roster
+            const dutyList = getCurrentDutyStudents();
+            document.getElementById('duty-current-card').innerHTML = `
+                <div class="text-xs font-bold text-amber-800 mb-1">本週值日生（負責擦黑板、點名與協助導師）</div>
+                <div class="text-2xl font-black text-slate-900 mt-1">${dutyList.map(s => `${escapeHtml(s.seat)} ${escapeHtml(s.name)}`).join(' ／ ') || '尚無學生'}</div>
+                <div class="text-[11px] text-amber-700 mt-1.5">下週輪替將自動順移至後續座號</div>
+            `;
+
+            const groups = [...new Set(appData.students.map(s => s.group))].sort((a, b) => a - b);
+            document.getElementById('cleaning-zones-list').innerHTML = appData.cleaningZones.map((z, idx) => {
+                const assignedGroup = groups.length > 0 ? groups[(idx + (appData.dutyOffset || 0)) % groups.length] : (idx + 1);
+                return `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-slate-800">${escapeHtml(z.zone)}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(z.desc)}</div>
+                        </div>
+                        <span class="px-2 py-1 rounded-lg bg-teal-100 text-teal-800 font-extrabold shrink-0">第 ${assignedGroup} 組</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.cycleAttendance = function(studentId) {
+            const cur = appData.attendance[studentId] || 'present';
+            const idx = ATT_STATES.findIndex(x => x.key === cur);
+            const next = ATT_STATES[(idx + 1) % ATT_STATES.length].key;
+            appData.attendance[studentId] = next;
+            saveData();
+            renderAttendanceView();
+        };
+
+        window.markAllPresent = function() {
+            appData.attendance = {};
+            saveData();
+            renderAttendanceView();
+            showToast('已將全班設為出席！');
+        };
+
+        window.copyAttendanceReport = function() {
+            const now = new Date();
+            const dStr = `${now.getMonth() + 1}/${now.getDate()}`;
+            const absentLines = [];
+            appData.students.forEach(s => {
+                const st = appData.attendance[s.id] || 'present';
+                if (st !== 'present') {
+                    const label = ATT_STATES.find(x => x.key === st)?.label || st;
+                    absentLines.push(`- ${s.seat}號 ${s.name}（${label}）`);
+                }
+            });
+            const report = absentLines.length === 0
+                ? `【${appData.classInfo.name} ${dStr} 點名回報】應到 ${appData.students.length} 人，實到 ${appData.students.length} 人，全員到齊！`
+                : `【${appData.classInfo.name} ${dStr} 點名回報】應到 ${appData.students.length} 人，未準時出席名單如下：\n${absentLines.join('\n')}`;
+            navigator.clipboard.writeText(report).then(() => showToast('點名回報已複製到剪貼簿！'));
+        };
+
+        window.rotateDutyRoster = function() {
+            appData.dutyOffset = (appData.dutyOffset || 0) + 1;
+            saveData();
+            renderAttendanceView();
+            showToast('已輪替至下一組值日生與掃區！');
+        };
+
+        // =========================================================================
+        // 6. Group Leaderboard & Points System
+        // =========================================================================
+        function renderPointsView() {
+            const groups = getGroupStats();
+            const maxPts = Math.max(1, ...groups.map(g => g.points));
+
+            document.getElementById('group-leaderboard').innerHTML = groups.map((g, rank) => {
+                const pct = Math.max(8, Math.round((Math.max(0, g.points) / maxPts) * 100));
+                const medal = rank === 0 ? '🥇' : (rank === 1 ? '🥈' : (rank === 2 ? '🥉' : '⭐'));
+                return `
+                    <div class="p-4 rounded-2xl border ${rank === 0 ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-slate-50/60'}">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-sm font-black text-slate-900">${medal} 第 ${g.group} 組</span>
+                            <span class="text-xl font-black text-teal-700">${g.points} <span class="text-xs font-bold text-slate-500">分</span></span>
+                        </div>
+                        <div class="w-full bg-white rounded-full h-2.5 border border-slate-200 overflow-hidden mb-3">
+                            <div class="bg-gradient-to-r from-teal-500 to-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-500">組員 ${g.count} 人</span>
+                            <button onclick="awardWholeGroup(${g.group}, 1)" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold transition">全組 +1</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Group filter dropdown
+            const gf = document.getElementById('points-group-filter');
+            const prevG = gf.value || 'all';
+            const uniqueGroups = [...new Set(appData.students.map(s => Number(s.group) || 1))].sort((a, b) => a - b);
+            gf.innerHTML = '<option value="all">全部組別</option>' + uniqueGroups.map(g =>
+                `<option value="${g}" ${String(g) === prevG ? 'selected' : ''}>第 ${g} 組</option>`
+            ).join('');
+
+            // Preset chips
+            document.getElementById('point-reason-chips').innerHTML = POINT_PRESETS.map((p, i) => {
+                const active = selectedPointPreset.label === p.label;
+                return `
+                    <button type="button" onclick="selectPointPreset(${i})" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ${p.cls} ${active ? 'ring-2 ring-teal-600 scale-105 shadow-xs' : 'opacity-80 hover:opacity-100'}">
+                        ${escapeHtml(p.label)}
+                    </button>
+                `;
+            }).join('');
+
+            // Student cards
+            const filterVal = gf.value;
+            const filtered = appData.students.filter(s => filterVal === 'all' || String(s.group) === filterVal);
+            document.getElementById('student-points-grid').innerHTML = filtered.map(s => `
+                <button type="button" onclick="applyPointToStudent('${s.id}')" class="p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/40 text-left transition shadow-2xs group">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-slate-400">${escapeHtml(s.seat)}號・第${s.group}組</span>
+                        <span class="px-2 py-0.5 rounded-lg text-xs font-black ${s.points >= 0 ? 'bg-teal-100 text-teal-800' : 'bg-rose-100 text-rose-700'}">${s.points} 分</span>
+                    </div>
+                    <div class="text-base font-extrabold text-slate-900 group-hover:text-teal-800">${escapeHtml(s.name)}</div>
+                    <div class="text-[11px] text-teal-600 font-semibold mt-1.5 opacity-70 group-hover:opacity-100">點此套用「${escapeHtml(selectedPointPreset.label)}」</div>
+                </button>
+            `).join('');
+
+            // Log
+            const logEl = document.getElementById('points-log-list');
+            if (appData.pointsLog.length === 0) {
+                logEl.innerHTML = `<div class="py-6 text-center text-slate-400">尚無加扣分紀錄</div>`;
+            } else {
+                logEl.innerHTML = appData.pointsLog.slice(0, 40).map(item => `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-0.5 rounded font-bold text-xs ${item.delta > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${item.delta > 0 ? '+' + item.delta : item.delta}</span>
+                            <span class="font-bold text-slate-800">${escapeHtml(item.target)}</span>
+                            <span class="text-slate-500">${escapeHtml(item.reason)}</span>
+                        </div>
+                        <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(item.time)}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        window.selectPointPreset = function(idx) {
+            selectedPointPreset = POINT_PRESETS[idx];
+            renderPointsView();
+        };
+
+        window.applyPointToStudent = function(studentId) {
+            const s = appData.students.find(x => x.id === studentId);
+            if (!s) return;
+            s.points = (Number(s.points) || 0) + selectedPointPreset.delta;
+            appData.pointsLog.unshift({
+                target: `${s.seat} ${s.name}`,
+                delta: selectedPointPreset.delta,
+                reason: selectedPointPreset.label,
+                time: new Date().toLocaleTimeString('zh-TW', { hour12: false })
+            });
+            if (appData.pointsLog.length > 100) appData.pointsLog.pop();
+            saveData();
+            playBeep(selectedPointPreset.delta > 0 ? 780 : 340, 0.1);
+            renderPointsView();
+            showToast(`${s.name} ${selectedPointPreset.label}（目前 ${s.points} 分）`);
+        };
+
+        window.awardWholeGroup = function(groupNo, delta) {
+            appData.students.forEach(s => {
+                if (Number(s.group) === Number(groupNo)) {
+                    s.points = (Number(s.points) || 0) + delta;
+                }
+            });
+            appData.pointsLog.unshift({
+                target: `第 ${groupNo} 組全體`,
+                delta,
+                reason: '小組合作加分',
+                time: new Date().toLocaleTimeString('zh-TW', { hour12: false })
+            });
+            saveData();
+            playBeep(880, 0.14);
+            renderPointsView();
+            showToast(`第 ${groupNo} 組全員 +${delta} 分！`);
+        };
+
+        window.confirmResetPoints = function() {
+            openModal({
+                title: '確認將全班積分歸零？',
+                bodyHtml: '此操作會將所有同學的積分重設為 0 分（適合新週次或新月競賽重新計算），名單不會受影響。',
+                footerHtml: `
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">取消</button>
+                    <button type="button" onclick="executeResetPoints()" class="px-4 py-2 bg-rose-600 text-white text-xs font-bold rounded-xl">確定歸零</button>
+                `
+            });
+        };
+
+        window.executeResetPoints = function() {
+            appData.students.forEach(s => s.points = 0);
+            appData.pointsLog = [];
+            saveData();
+            closeModal();
+            renderPointsView();
+            showToast('已完成新週次積分歸零！', 'info');
+        };
+
+        // =========================================================================
+        // 7. Interactive Seating Chart
+        // =========================================================================
+        function renderSeatingChart() {
+            ensureSeatingOrder();
+            const cols = Number(appData.seating.cols) || 4;
+            document.getElementById('seat-cols-select').value = String(cols);
+
+            const podiumHtml = `
+                <div class="w-full max-w-md mx-auto py-3 px-6 rounded-2xl bg-slate-800 text-white text-center font-extrabold text-sm tracking-widest shadow-xs">
+                    黑板與教師講台（${appData.seating.podiumTop ? '學生視角：講台在上方' : '導師視角：講台在下方'}）
+                </div>
+            `;
+
+            const gridColCls = { 4: 'grid-cols-2 sm:grid-cols-4', 5: 'grid-cols-2 sm:grid-cols-5', 6: 'grid-cols-3 sm:grid-cols-6' }[cols] || 'grid-cols-4';
+            const seatMap = new Map(appData.students.map(s => [s.id, s]));
+
+            const seatsHtml = `
+                <div class="grid ${gridColCls} gap-3">
+                    ${appData.seating.order.map((sid, idx) => {
+                        const s = seatMap.get(sid);
+                        if (!s) return '';
+                        const isLocked = !!appData.seating.locked[idx];
+                        const isSel = selectedSeatIdx === idx;
+                        return `
+                            <div onclick="handleSeatClick(${idx})" class="seat-card cursor-pointer p-3.5 rounded-2xl border ${isSel ? 'seat-selected' : (isLocked ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-200 hover:border-teal-400')} relative">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-[11px] font-bold text-slate-400">${escapeHtml(s.seat)} 號</span>
+                                    <button type="button" onclick="event.stopPropagation(); toggleSeatLock(${idx})" class="no-print p-1 rounded-lg ${isLocked ? 'text-amber-600 bg-amber-100' : 'text-slate-300 hover:text-slate-600'}" title="${isLocked ? '解除鎖定' : '鎖定此座位'}">
+                                        <i data-lucide="${isLocked ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                                <div class="text-base font-black text-slate-900 text-center py-1">${escapeHtml(s.name)}</div>
+                                <div class="text-[10px] text-center text-teal-700 font-bold mt-1">第 ${s.group} 組</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            const container = document.getElementById('seating-container');
+            container.innerHTML = appData.seating.podiumTop ? (podiumHtml + seatsHtml) : (seatsHtml + podiumHtml);
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        window.handleSeatClick = function(idx) {
+            if (selectedSeatIdx === null) {
+                selectedSeatIdx = idx;
+                renderSeatingChart();
+                showToast('請點選另一位同學的座位進行交換', 'info');
+            } else if (selectedSeatIdx === idx) {
+                selectedSeatIdx = null;
+                renderSeatingChart();
+            } else {
+                const ord = appData.seating.order;
+                [ord[selectedSeatIdx], ord[idx]] = [ord[idx], ord[selectedSeatIdx]];
+                selectedSeatIdx = null;
+                saveData();
+                renderSeatingChart();
+                showToast('座位已交換完成！');
+            }
+        };
+
+        window.toggleSeatLock = function(idx) {
+            appData.seating.locked[idx] = !appData.seating.locked[idx];
+            saveData();
+            renderSeatingChart();
+        };
+
+        window.changeSeatColumns = function(val) {
+            appData.seating.cols = Number(val) || 4;
+            saveData();
+            renderSeatingChart();
+        };
+
+        window.togglePodiumPosition = function() {
+            appData.seating.podiumTop = !appData.seating.podiumTop;
+            saveData();
+            renderSeatingChart();
+        };
+
+        window.shuffleSeatingChart = function() {
+            ensureSeatingOrder();
+            const ord = [...appData.seating.order];
+            const unlockedIndices = [];
+            const unlockedValues = [];
+            ord.forEach((sid, idx) => {
+                if (!appData.seating.locked[idx]) {
+                    unlockedIndices.push(idx);
+                    unlockedValues.push(sid);
+                }
+            });
+            for (let i = unlockedValues.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [unlockedValues[i], unlockedValues[j]] = [unlockedValues[j], unlockedValues[i]];
+            }
+            unlockedIndices.forEach((pos, i) => {
+                ord[pos] = unlockedValues[i];
+            });
+            appData.seating.order = ord;
+            selectedSeatIdx = null;
+            saveData();
+            renderSeatingChart();
+            showToast('已完成隨機排座位（已鎖定座位維持不動）！');
+        };
+
+        // =========================================================================
+        // 8. Classroom Toolkit (Random Picker, Timer, Traffic Light)
+        // =========================================================================
+        function resetPickerPool(silent = false) {
+            pickerRemainingIds = appData.students.map(s => s.id);
+            pickerHistory = [];
+            updatePickerStatus();
+            if (!silent) showToast('已重設抽籤名單！', 'info');
+        }
+        window.resetPickerPool = resetPickerPool;
+
+        function updatePickerStatus() {
+            const remEl = document.getElementById('picker-remaining-count');
+            const histEl = document.getElementById('picker-history');
+            if (remEl) remEl.textContent = pickerRemainingIds.length;
+            if (histEl) {
+                histEl.innerHTML = pickerHistory.length > 0
+                    ? `已抽出：<strong>${pickerHistory.map(escapeHtml).join('、')}</strong>（剩餘 ${pickerRemainingIds.length} 人）`
+                    : `尚未抽籤（剩餘可抽人數：<span id="picker-remaining-count">${pickerRemainingIds.length}</span> 人）`;
+            }
+        }
+
+        window.spinRandomStudent = function() {
+            if (appData.students.length === 0) return;
+            const noRepeat = document.getElementById('picker-no-repeat').checked;
+            if (noRepeat && pickerRemainingIds.length === 0) {
+                resetPickerPool(true);
+                showToast('全班皆已抽過一輪，已自動開啟新一輪！', 'info');
+            }
+            const poolIds = noRepeat ? pickerRemainingIds : appData.students.map(s => s.id);
+            const resultEl = document.getElementById('picker-result');
+            const subEl = document.getElementById('picker-sub');
+            const box = document.getElementById('picker-display');
+            box.classList.add('pulse-glow');
+
+            let ticks = 0;
+            const interval = setInterval(() => {
+                const rand = appData.students[Math.floor(Math.random() * appData.students.length)];
+                resultEl.textContent = rand.name;
+                subEl.textContent = `座號 ${rand.seat}・第 ${rand.group} 組`;
+                ticks++;
+                if (ticks >= 14) {
+                    clearInterval(interval);
+                    const pickedId = poolIds[Math.floor(Math.random() * poolIds.length)];
+                    const winner = appData.students.find(s => s.id === pickedId);
+                    if (noRepeat) {
+                        pickerRemainingIds = pickerRemainingIds.filter(id => id !== pickedId);
+                    }
+                    resultEl.textContent = winner.name;
+                    subEl.textContent = `🎉 恭喜中選！座號 ${winner.seat}・第 ${winner.group} 組`;
+                    box.classList.remove('pulse-glow');
+                    pickerHistory.push(winner.name);
+                    updatePickerStatus();
+                    playBeep(880, 0.18);
+                }
+            }, 65);
+        };
+
+        window.spinRandomGroup = function() {
+            const groups = [...new Set(appData.students.map(s => Number(s.group) || 1))];
+            if (groups.length === 0) return;
+            const resultEl = document.getElementById('picker-result');
+            const subEl = document.getElementById('picker-sub');
+            let ticks = 0;
+            const interval = setInterval(() => {
+                const g = groups[Math.floor(Math.random() * groups.length)];
+                resultEl.textContent = `第 ${g} 組`;
+                subEl.textContent = '小組隨機抽選中...';
+                ticks++;
+                if (ticks >= 12) {
+                    clearInterval(interval);
+                    const winnerG = groups[Math.floor(Math.random() * groups.length)];
+                    resultEl.textContent = `第 ${winnerG} 組`;
+                    subEl.textContent = '🎉 請本組推派代表上台分享！';
+                    playBeep(760, 0.18);
+                }
+            }, 70);
+        };
+
+        // Timer
+        let timerTotalSec = 300;
+        let timerLeftSec = 300;
+        let timerHandle = null;
+
+        function updateTimerUI() {
+            const mins = String(Math.floor(timerLeftSec / 60)).padStart(2, '0');
+            const secs = String(timerLeftSec % 60).padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+            const pct = timerTotalSec > 0 ? Math.round((timerLeftSec / timerTotalSec) * 100) : 0;
+            const bar = document.getElementById('timer-progress-bar');
+            bar.style.width = `${pct}%`;
+            bar.className = `h-2 rounded-full transition-all duration-300 ${pct <= 20 ? 'bg-rose-400' : (pct <= 50 ? 'bg-amber-400' : 'bg-teal-400')}`;
+        }
+
+        window.setTimerMinutes = function(mins) {
+            pauseTimer();
+            timerTotalSec = mins * 60;
+            timerLeftSec = timerTotalSec;
+            document.getElementById('timer-status-text').textContent = 'READY';
+            updateTimerUI();
+        };
+
+        window.startTimer = function() {
+            if (timerHandle) return;
+            if (timerLeftSec <= 0) timerLeftSec = timerTotalSec;
+            document.getElementById('timer-status-text').textContent = 'RUNNING';
+            timerHandle = setInterval(() => {
+                timerLeftSec--;
+                updateTimerUI();
+                if (timerLeftSec <= 0) {
+                    pauseTimer();
+                    document.getElementById('timer-status-text').textContent = 'TIME UP!';
+                    playBeep(880, 0.25);
+                    setTimeout(() => playBeep(1040, 0.35), 280);
+                    showToast('⏰ 時間到！請同學停止討論並看向前方', 'warn');
+                }
+            }, 1000);
+        };
+
+        window.pauseTimer = function() {
+            if (timerHandle) {
+                clearInterval(timerHandle);
+                timerHandle = null;
+                document.getElementById('timer-status-text').textContent = 'PAUSED';
+            }
+        };
+
+        window.resetTimer = function() {
+            pauseTimer();
+            timerLeftSec = timerTotalSec;
+            document.getElementById('timer-status-text').textContent = 'READY';
+            updateTimerUI();
+        };
+
+        window.setTrafficLight = function(color) {
+            const styles = {
+                green: 'border-emerald-500 bg-emerald-50',
+                amber: 'border-amber-500 bg-amber-50',
+                red: 'border-rose-500 bg-rose-50'
+            };
+            ['green', 'amber', 'red'].forEach(c => {
+                const el = document.getElementById(`light-${c}`);
+                el.className = `p-5 rounded-2xl border-2 text-left transition ${c === color ? styles[c] + ' shadow-md scale-[1.01]' : 'border-slate-200 bg-slate-50 opacity-60 hover:opacity-100'}`;
+            });
+            playBeep(color === 'red' ? 440 : 660, 0.12);
+        };
+
+        // =========================================================================
+        // 9. Parent-Teacher Templates & Guidance Log
+        // =========================================================================
+        function renderGuidanceView() {
+            document.getElementById('parent-templates-grid').innerHTML = PARENT_TEMPLATES.map((t, idx) => `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(t.title)}</h4>
+                            <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-[11px] font-bold">${escapeHtml(t.tag)}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(t.text)}</p>
+                    </div>
+                    <button type="button" onclick="copyParentTemplate(${idx})" class="self-end px-3 py-1.5 bg-white hover:bg-teal-50 border border-slate-200 text-teal-700 text-xs font-bold rounded-xl transition flex items-center space-x-1">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>複製話術</span>
+                    </button>
+                </div>
+            `).join('');
+
+            const filterEl = document.getElementById('guidance-student-filter');
+            const prevF = filterEl.value || 'all';
+            filterEl.innerHTML = '<option value="all">檢視全部學生</option>' + appData.students.map(s =>
+                `<option value="${s.id}" ${s.id === prevF ? 'selected' : ''}>${escapeHtml(s.seat)} ${escapeHtml(s.name)}</option>`
+            ).join('');
+
+            const selectEl = document.getElementById('guidance-student-select');
+            selectEl.innerHTML = appData.students.map(s =>
+                `<option value="${s.id}">${escapeHtml(s.seat)} ${escapeHtml(s.name)}</option>`
+            ).join('');
+
+            const typeBadges = {
+                praise: { label: '亮點讚美', cls: 'bg-emerald-100 text-emerald-800' },
+                learning: { label: '學習觀察', cls: 'bg-blue-100 text-blue-800' },
+                parent: { label: '親師聯繫', cls: 'bg-amber-100 text-amber-800' },
+                care: { label: '情緒關懷', cls: 'bg-rose-100 text-rose-800' }
+            };
+            const stuMap = new Map(appData.students.map(s => [s.id, s]));
+            const notes = appData.guidanceNotes.filter(n => filterEl.value === 'all' || n.studentId === filterEl.value);
+
+            const listEl = document.getElementById('guidance-notes-list');
+            if (notes.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">尚無觀察輔導紀錄</div>`;
+            } else {
+                listEl.innerHTML = notes.map(n => {
+                    const s = stuMap.get(n.studentId);
+                    const b = typeBadges[n.type] || typeBadges.learning;
+                    return `
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex items-start justify-between gap-3">
+                            <div>
+                                <div class="flex items-center space-x-2 mb-1">
+                                    <span class="font-extrabold text-slate-900 text-sm">${s ? `${escapeHtml(s.seat)} ${escapeHtml(s.name)}` : '未知學生'}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold ${b.cls}">${b.label}</span>
+                                    <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(n.date)}</span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(n.content)}</p>
+                            </div>
+                            <button onclick="deleteGuidanceNote('${n.id}')" class="text-xs text-slate-400 hover:text-rose-600 shrink-0">刪除</button>
+                        </div>
+                    `;
+                }).join('');
+            }
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        window.copyParentTemplate = function(idx) {
+            navigator.clipboard.writeText(PARENT_TEMPLATES[idx].text).then(() => showToast('已複製親師溝通話術！'));
+        };
+
+        window.addGuidanceNote = function(e) {
+            e.preventDefault();
+            appData.guidanceNotes.unshift({
+                id: 'g' + Date.now(),
+                studentId: document.getElementById('guidance-student-select').value,
+                type: document.getElementById('guidance-type-select').value,
+                date: new Date().toISOString().slice(0, 10),
+                content: document.getElementById('guidance-content-input').value.trim()
+            });
+            document.getElementById('guidance-content-input').value = '';
+            saveData();
+            renderGuidanceView();
+            showToast('已新增導師觀察紀錄！');
+        };
+
+        window.deleteGuidanceNote = function(id) {
+            appData.guidanceNotes = appData.guidanceNotes.filter(n => n.id !== id);
+            saveData();
+            renderGuidanceView();
+        };
+
+        // =========================================================================
+        // 10. Class Settings, Roster Batch Import, Backup / Restore, Excel Export
+        // =========================================================================
+        window.openClassSettingsModal = function() {
+            const rosterLines = appData.students.map(s => `${s.seat},${s.name},${s.group}`).join('\n');
+            openModal({
+                title: '班級基本資訊與學生名單設定',
+                bodyHtml: `
+                    <form id="settings-form" onsubmit="saveClassSettings(event)" class="space-y-3.5">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">班級名稱</label>
+                                <input type="text" id="set-class-name" value="${escapeHtml(appData.classInfo.name)}" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">導師稱呼</label>
+                                <input type="text" id="set-teacher" value="${escapeHtml(appData.classInfo.teacher)}" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">班級座右銘</label>
+                            <input type="text" id="set-motto" value="${escapeHtml(appData.classInfo.motto)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">本週班級目標</label>
+                            <input type="text" id="set-goal" value="${escapeHtml(appData.classInfo.weeklyGoal)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">學生名單（每行格式：座號,姓名,組別）</label>
+                            <textarea id="set-roster" rows="7" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-mono">${escapeHtml(rosterLines)}</textarea>
+                            <p class="text-[11px] text-slate-400 mt-1">若未填寫組別，系統將預設每 4 人一組；既有同座號同學的分數會自動保留。</p>
+                        </div>
+                    </form>
+                `,
+                footerHtml: `
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">取消</button>
+                    <button type="submit" form="settings-form" class="px-5 py-2 bg-teal-600 text-white text-xs font-bold rounded-xl">儲存設定</button>
+                `
+            });
+        };
+
+        window.saveClassSettings = function(e) {
+            e.preventDefault();
+            appData.classInfo.name = document.getElementById('set-class-name').value.trim();
+            appData.classInfo.teacher = document.getElementById('set-teacher').value.trim();
+            appData.classInfo.motto = document.getElementById('set-motto').value.trim();
+            appData.classInfo.weeklyGoal = document.getElementById('set-goal').value.trim();
+
+            const prevBySeat = new Map(appData.students.map(s => [s.seat, s]));
+            const lines = document.getElementById('set-roster').value.split(/\r?\n/);
+            const newStudents = [];
+            lines.forEach((line, idx) => {
+                const parts = line.trim().split(/[,\t\s]+/).filter(Boolean);
+                if (parts.length >= 2) {
+                    const seat = parts[0];
+                    const name = parts[1];
+                    const group = parts[2] ? (parseInt(parts[2], 10) || 1) : (Math.floor(idx / 4) + 1);
+                    const old = prevBySeat.get(seat);
+                    newStudents.push({
+                        id: old ? old.id : ('s' + Date.now() + '_' + idx),
+                        seat,
+                        name,
+                        group,
+                        points: old ? old.points : 0
+                    });
+                }
+            });
+            if (newStudents.length > 0) {
+                appData.students = newStudents;
+                ensureSeatingOrder();
+                resetPickerPool(true);
+            }
+            saveData();
+            closeModal();
+            renderAll();
+            showToast('班級資訊與名單已儲存！');
+        };
+
+        window.exportBackupJSON = function() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${appData.classInfo.name}_班級經營備份_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('已下載班級經營 JSON 備份檔！');
+        };
+
+        window.importBackupJSON = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (!Array.isArray(parsed.students)) throw new Error('格式不符');
+                    appData = { ...structuredClone(DEFAULT_DATA), ...parsed };
+                    saveData();
+                    ensureSeatingOrder();
+                    resetPickerPool(true);
+                    renderAll();
+                    showToast('已成功還原班級備份資料！');
+                } catch {
+                    showToast('備份檔格式錯誤，無法還原', 'error');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        };
+
+        window.exportClassExcel = function() {
+            const rows = [['座號', '姓名', '組別', '目前積分', '今日出席狀態']];
+            appData.students.forEach(s => {
+                const stKey = appData.attendance[s.id] || 'present';
+                const label = ATT_STATES.find(x => x.key === stKey)?.label || '出席';
+                rows.push([s.seat, s.name, `第 ${s.group} 組`, s.points, label]);
+            });
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '班級表現總表');
+            XLSX.writeFile(wb, `${appData.classInfo.name}_班級經營報表_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            showToast('班級表現 Excel 報表已下載！');
+        };
+
+        // =========================================================================
+        // 11. Init
+        // =========================================================================
+        function renderAll() {
+            renderOverview();
+            renderScheduleView();
+            renderAttendanceView();
+            renderPointsView();
+            renderSeatingChart();
+            renderGuidanceView();
+            updateTimerUI();
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            ensureSeatingOrder();
+            resetPickerPool(true);
+            renderAll();
+        });
+    </script>
+</body>
+</html>
